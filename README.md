@@ -5,6 +5,8 @@ This repository contains a Lean 4 + Mathlib proof of three results about subshif
 published results from symbolic dynamics and ergodic theory are used as explicit, cited
 hypotheses (see below). No `sorry`, no `native_decide`, no added axioms.
 
+**Note (December 2026).** The folder [`note/`](note/) contains a mathematical note, [almost-specification-unique-mme.pdf](note/almost-specification-unique-mme.pdf), which proves more than is formalised here: almost specification with mistake function g ≤ 3 already forces a unique measure of maximal entropy, answering Climenhaga–Pavlov Question 1.3 for g ≤ 3 (Pavlov's g = 4 example shows the threshold is exact for constant mistake functions). The g ≤ 3 results are proved in the note and checked by AI referees; they are not yet formalised in this repository.
+
 ## The results in plain words
 
 A subshift X over a finite alphabet has **almost specification with mistake function g**

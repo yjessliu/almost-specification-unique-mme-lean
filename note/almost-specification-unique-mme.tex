@@ -1,0 +1,1011 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing,patterns}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{thmU}{Theorem U}
+\newtheorem*{thmJ}{Theorem J}
+\newtheorem*{thmC}{Theorem C (Climenhaga)}
+\newtheorem*{thmOne}{Theorem 1}
+\newtheorem*{thmTwo}{Theorem 2}
+\newtheorem*{thmE}{Theorem E}
+\newtheorem*{corU2}{Corollary U2}
+\newtheorem*{lemS}{Lemma S}
+\newtheorem*{lemL}{Lemma L}
+\newtheorem*{lemB}{Lemma B}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Boxes (house style): definitions blue, main results orange, asides grey.
+\tcolorboxenvironment{definition}{colback=blue!3!white,colframe=blue!45!black,boxrule=0.5pt,arc=1mm,breakable}
+\newtcolorbox{keyresult}{colback=orange!5!white,colframe=orange!70!black,boxrule=0.6pt,arc=1mm,breakable}
+\newtcolorbox{inwords}{colback=gray!8!white,colframe=gray!8!white,boxrule=0pt,arc=0mm,fontupper=\small,breakable}
+\newtcolorbox{proofidea}{colback=gray!8!white,colframe=gray!8!white,boxrule=0pt,arc=0mm,fontupper=\small,breakable}
+
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}\end{center}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Lg}{\mathcal{L}}
+\newcommand{\W}{\mathcal{W}}
+\newcommand{\Xh}{\widehat{X}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Cp}{C^{\mathrm p}}
+\newcommand{\Cs}{C^{\mathrm s}}
+\newcommand{\J}{\mathrm{J}}
+\newcommand{\Yc}{\mathcal{Y}}
+
+\title{Almost specification with at most three mistakes per word\\ implies a unique measure of maximal entropy}
+\author{Jessica Liu\thanks{Proved and written by Claude agents (Anthropic), in a human-designed research program; see the status box.}\\ CUNY Graduate Center}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A subshift is a closed, shift-invariant set of two-sided sequences over a finite alphabet; its allowed words are the blocks occurring in them. It has almost specification with mistake function $g$ if any allowed words can be concatenated into an allowed word after changing at most $g(n)$ symbols in each word of length $n$. A measure of maximal entropy is a shift-invariant probability measure whose entropy equals the exponential growth rate of the number of allowed words. Pavlov (2014) gave an example with constant mistake function $4$ and two measures of maximal entropy; Climenhaga and Pavlov (2016, Question 1.3) asked whether the constants $2$ and $3$ force uniqueness. We prove that both do: if $g(n)\le 3$ for every $n$, there is exactly one measure of maximal entropy, so for constant mistake functions the threshold lies between $3$ and $4$. The key step is a pigeonhole count: on the part of the subshift carrying all invariant measures, any two allowed words can be joined with at most three changes in one word and at most one in the other, the one-change side being the same for all pairs. Uniqueness then follows from a 2025 criterion of Climenhaga. A 2026 paper on the number of measures of maximal entropy still mentions almost specification only through Pavlov's example. The case $g(n)\le 2$ is formalized in the Lean proof assistant, and the whole argument was checked by AI referees (Claude models).
+\end{abstract}
+\clearpage
+
+\statusbox{%
+\textbf{Proved by Claude agents (in a human-designed research program).} Almost specification with mistake
+function $g\le3$ implies a unique measure of maximal entropy (Theorem~1). This answers Climenhaga--Pavlov
+Question~1.3 \cite{CP}; with Pavlov's $g\equiv4$ example \cite{P}, the threshold lies between $3$ and $4$.
+\textbf{Checking.} Theorem~E, the uniqueness part of Theorem~U(b), and Corollary~U2 are formalized in Lean~4 at
+\url{https://github.com/yjessliu/almost-specification-unique-mme-lean}, with six published results as explicit
+hypotheses; the part for $g=3$ is not formalized. Checked by AI referees (Claude models); no human expert has
+checked it. \textbf{Novelty.} No earlier answer found (Section~\ref{sec:checked}).
+}
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+\paragraph{The question in plain words.} A \emph{subshift} is a set of two-sided infinite sequences of symbols from a
+finite alphabet, described by which finite words are allowed to occur. Its \emph{entropy} $h$ measures how fast the
+number of allowed words of length $n$ grows (roughly like $e^{nh}$). Among the shift-invariant probability measures
+on the subshift, those whose entropy equals $h$ are the \emph{measures of maximal entropy}; at least one always
+exists. When there is exactly one, the subshift is called \emph{intrinsically ergodic}, and this measure is the
+natural ``uniform'' measure on the system.
+
+Bowen's \emph{specification property} (any allowed words can be concatenated using connecting words of a fixed
+length) is the classical sufficient condition for a unique measure of maximal entropy; see the survey \cite{CT}.
+\emph{Almost specification} is a weakening in which no connecting words are used, but each word may be altered
+slightly: any list of allowed words $w^{(1)},\dots,w^{(k)}$ can be concatenated into an allowed word after changing at
+most $g(|w^{(i)}|)$ symbols of the $i$-th word. The function $g$ is the \emph{mistake function}. Pavlov
+\cite{P} and, independently, Kwietniak, Oprocha and Rams \cite{KOR} showed that almost specification alone does not
+force a unique measure of maximal entropy. Pavlov's example uses the constant mistake function $g\equiv4$; he also
+proved that $g\equiv1$ rules out two such measures with disjoint supports, and wrote:
+\begin{quote}
+\emph{``We have then completely answered the question of whether almost weak specification for a particular gap
+function $f(n)$ can coexist with multiple measures of maximal entropy with disjoint supports, and leave open only the
+case $1 \leq g(n) \leq 4$ for the corresponding question for almost specification.''} \hfill \cite{P}, after Theorem~1.4
+\end{quote}
+Climenhaga and Pavlov \cite{CP} then proved that $g\equiv1$ gives intrinsic ergodicity, and asked about the next two
+constants:
+\begin{quote}
+\emph{``Does almost specification with mistake function $g \equiv 2$ or $g \equiv 3$ guarantee intrinsic
+ergodicity?''} \hfill \cite{CP}, Question~1.3
+\end{quote}
+They noted that their approach \emph{``does not immediately address Question 1.3, since once we allow $g > 1$ we can
+no longer deduce one-sided almost specification''}.
+
+\paragraph{The answer.} Yes, for both constants.
+
+\begin{keyresult}
+\textbf{Main result, informally.} If a subshift has almost specification with a mistake function satisfying
+$g(n)\le3$ for every $n$, then it has exactly one measure of maximal entropy. Its support is the \emph{measure
+centre} of the subshift (the closure of the union of the supports of all invariant measures). Since Pavlov's example
+\cite{P} has almost specification with $g\equiv4$ and two measures of maximal entropy, the threshold for constant
+mistake functions lies between $3$ and $4$. Precise statements: Theorem~1 and Theorem~2 in Section~\ref{sec:main}.
+\end{keyresult}
+
+\paragraph{Why it matters.} The question sits in a line of work on how far Bowen's specification property can be
+weakened before uniqueness of the measure of maximal entropy fails \cite{P,KOR,CP,CT,C}. Question~1.3 of \cite{CP} asked
+for the exact constant; the answer locates it between $3$ and $4$ and shows what changes there (below). A 2026 paper on
+the number of measures of maximal entropy \cite{WZ} still mentions almost specification only through Pavlov's
+example with $g\equiv4$. Two intermediate results are of separate use. Theorem~U says that for any bounded mistake
+function, uniqueness follows once the measure centre is \emph{entropy minimal} (every proper subshift of it has
+smaller entropy), a purely topological condition. Theorem~J gives a gluing condition, the junction property
+$\J(1,m)$ (``one change on one side, $m$ on the other''), that forces entropy minimality of an irreducible subshift
+with no almost specification hypothesis.
+
+\paragraph{The mechanism.} Three facts combine.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Pigeonhole} (Section~\ref{sec:junction}). Suppose the budget is $3$ changes per word. If some pair of words
+cannot be joined with ``$\le3$ changes on the left, $\le1$ on the right'', and another pair cannot be joined with ``$\le1$
+on the left, $\le3$ on the right'', then putting both pairs into one chain of three words forces at least $2+2=4$
+changes into the middle word, which is more than $3$. So one of the two one-change gluings always works. With budget
+$4$ the same count gives nothing of this kind.
+\item \emph{One uncontrolled change is affordable} (Section~\ref{sec:J}). If a proper subshift $Y$ had full entropy,
+we could glue typical words of $Y$ into long words of the big shift, each glued word suffering one uncontrolled
+change. Recovering a word of length $n$ from its altered copy costs a factor of about $n$ (the position of the
+change), and words of $Y$ are plentiful enough that $\sum_n(\text{weight of length } n)/n$ diverges, which produces
+more allowed words than entropy $h$ permits. Two uncontrolled changes would cost a factor of about $n^2$, and the
+corresponding sum $\sum 1/n^2$ converges. In Pavlov's example the one-change junction property fails
+(Section~\ref{sec:sharp}).
+\item \emph{From entropy minimality to uniqueness} (Section~\ref{sec:U}). A pair of words that needs the largest
+number of changes to be glued pins down where all changes go; from it one builds two marker words between which
+words can be concatenated with no changes at all, and a 2025 criterion of Climenhaga \cite{C} then gives uniqueness.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+\tikzset{box/.style={draw,rounded corners=2pt,align=center,font=\small,inner sep=4pt}}
+\node[box] (M) at (0,0) {Proposition~\ref{prop:centre}\\ measure centre:\\ irreducible, same $g$};
+\node[box] (Jl) at (4.2,0) {Lemma~\ref{lem:junction}\\ junction lemma:\\ $\J(3,1)$ or $\J(1,3)$};
+\node[box] (TJ) at (8.4,0) {Theorem J\\ $\J(1,m)$ or $\J(m,1)$\\ $\Rightarrow$ entropy minimal};
+\node[box] (S) at (4.2,-2.6) {Lemma S\\ synchronising pair};
+\node[box] (C) at (4.2,-4.8) {Theorem C \cite{C}\\ uniqueness criterion};
+\node[box] (U) at (8.4,-2.6) {Theorem U\\ entropy minimal\\ $\Rightarrow$ unique};
+\node[box] (T1) at (12.6,0) {Theorem 1\\ $g\le3$ $\Rightarrow$ unique};
+\node[box] (T2) at (12.6,-2.6) {Theorem 2\\ irreducible $+$ $\J(1,m)$\\ $\Rightarrow$ unique};
+\node[box] (E) at (12.6,-4.8) {Theorem E, Corollary U2\\ (the case $g\le2$)};
+\draw[->,thick] (M) to[bend left=28] (T1);
+\draw[->,thick] (Jl) to[bend left=18] (T1);
+\draw[->,thick] (TJ) -- (T1);
+\draw[->,thick] (TJ) -- (T2);
+\draw[->,thick] (S) -- (U);
+\draw[->,thick] (C) -- (U);
+\draw[->,thick] (S) -- (TJ);
+\draw[->,thick] (U) -- (T1);
+\draw[->,thick] (U) -- (T2);
+\draw[->,thick] (T1) to[bend left=35] (E);
+\end{tikzpicture}%
+}
+\caption{How the results fit together. Each arrow means ``is used to prove''.}
+\label{fig:map}
+\end{figure}
+
+\paragraph{Reading guide.} Section~\ref{sec:defs} gives the definitions with small examples, and three standard facts.
+Section~\ref{sec:U} proves Theorem~U (entropy minimality gives uniqueness). Section~\ref{sec:junction} proves the
+junction lemma. Section~\ref{sec:J} proves Theorem~J, the heart of the note. Section~\ref{sec:main} assembles the
+main theorems and the case $g\le2$. Section~\ref{sec:sharp} explains why the argument must stop at $4$, using
+Pavlov's example. Section~\ref{sec:checked} says how the results were checked.
+
+%======================================================================
+\section{Definitions and standard facts}\label{sec:defs}
+This section fixes notation, defines every notion in the statements, and gives a small example after each
+definition. It ends with three standard facts used later. We follow the conventions of \cite{CP}.
+
+\subsection{Subshifts and words}
+Let $A$ be a finite alphabet. A \emph{word} is a finite string over $A$; $|w|$ is its length and $\eps$ is the empty
+word. The shift $\sigma$ acts on $A^{\Z}$ by $(\sigma x)_i=x_{i+1}$.
+
+\begin{definition}[Subshift, language, entropy]\label{def:subshift}
+A \emph{subshift} is a nonempty closed set $X\subset A^{\Z}$ with $\sigma(X)=X$. Its \emph{language} $\Lg(X)$ is the
+set of words that occur in some point of $X$ (we include $\eps$), and $\Lg_n(X)$ is the set of those of length $n$.
+The \emph{entropy} of $X$ is $h(X)=\lim_{n\to\infty}\frac1n\log|\Lg_n(X)|$. For a word $w$, $[w]$ denotes the
+cylinder $\{x\in X:x_0\cdots x_{|w|-1}=w\}$.
+\end{definition}
+The language is \emph{factorial} (subwords of allowed words are allowed) and \emph{extendable} (every allowed word
+extends to an allowed word on both sides). Distinct words of the same length give disjoint cylinders.
+
+\begin{example}[The golden mean shift]\label{ex:golden}
+Let $A=\{0,1\}$ and let $X$ consist of the sequences with no two consecutive $1$'s. Then
+$\Lg_3(X)=\{000,001,010,100,101\}$ has $5$ elements; in general $|\Lg_n(X)|$ is the Fibonacci number $F_{n+2}$
+($2,3,5,8,\dots$ for $n=1,2,3,4$), so $h(X)=\log\frac{1+\sqrt5}{2}\approx0.4812$.
+\end{example}
+
+\subsection{Almost specification}
+For words $w,w'$ of equal length, $d(w,w')$ is the \emph{Hamming distance}, the number of positions where they
+differ, and $B_r(w)$ is the set of all words $w'$ (allowed or not) with $|w'|=|w|$ and $d(w,w')\le r$. Whether a word
+is allowed is always stated separately.
+
+Bowen's specification inserts connecting words between the words to be concatenated. Almost specification instead
+allows a few symbols inside each word to be changed, with no connecting words; the mistake function bounds how many.
+
+\begin{definition}[Almost specification \cite{CP}]\label{def:AS}
+A \emph{mistake function} is a function $g:\N\to\N\cup\{0\}$ with $g(n)/n\to0$. A subshift $X$ has \emph{almost
+specification} with mistake function $g$ if for any words $w^{(1)},\dots,w^{(k)}\in\Lg(X)$ there are words
+$\bar w^{(1)},\dots,\bar w^{(k)}\in\Lg(X)$ with $d(\bar w^{(i)},w^{(i)})\le g(|w^{(i)}|)$ for $1\le i\le k$ and
+$\bar w^{(1)}\bar w^{(2)}\cdots\bar w^{(k)}\in\Lg(X)$. We write $g\le m$ if $g(n)\le m$ for every $n$, and $g\equiv m$
+for the constant function.
+\end{definition}
+
+\begin{example}[Almost specification with $g\equiv1$]\label{ex:goldenAS}
+The golden mean shift has almost specification with $g\equiv1$: change the last letter of every listed word except
+the last one to $0$. Changing a $1$ to $0$ never creates the forbidden block $11$, and a word ending in $0$ can be
+followed by any allowed word. For instance $w^{(1)}=w^{(2)}=101$ concatenate to $101101$, which contains $11$; after
+replacing $w^{(1)}$ by $100$ (Hamming distance $1$) the concatenation $100101$ is allowed.
+\end{example}
+
+\subsection{Measures of maximal entropy and the measure centre}
+For a shift-invariant Borel probability measure $\mu$ on $X$, $h_\mu$ is its (Kolmogorov--Sinai) entropy. By the
+variational principle $h_\mu\le h(X)$, with equality for at least one $\mu$. The question of the note is whether
+equality holds for only one $\mu$. Invariant measures may ignore part of $X$, so we also name the part that they see.
+
+\begin{definition}[Measure of maximal entropy; measure centre]\label{def:mme}
+A \emph{measure of maximal entropy} (MME) of $X$ is an invariant measure $\mu$ with $h_\mu=h(X)$. The subshift is
+\emph{intrinsically ergodic} if it has exactly one MME. The \emph{measure centre} $\Xh$ of $X$ is the closure of the
+union of the supports of all invariant measures on $X$.
+\end{definition}
+The measure centre is a subshift, and a word $w$ belongs to $\Lg(\Xh)$ exactly when $\mu[w]>0$ for some invariant
+measure $\mu$ (the open set $[w]$ meets $\Xh$ if and only if it meets some support).
+
+\begin{example}[A subshift whose measure centre is smaller]\label{ex:onetwo}
+Let $A=\{0,1,2\}$ and let $Z$ be the set of sequences containing the symbol $2$ at most once. It is closed and
+shift-invariant. A word of length $n$ is allowed if it contains at most one $2$, so
+$|\Lg_n(Z)|=2^n+n2^{n-1}$ (for $n=1,2,3$: $3,8,20$), and $h(Z)=\log2$. If $\mu$ is invariant then the events
+``$x_k=2$'', $k\in\Z$, are pairwise disjoint and all have the same measure, so they have measure $0$. Hence $\Xh=\{0,1\}^{\Z}$, the support of
+the uniform product measure. The subshift $Z$ has almost specification with $g\equiv1$: in every listed word except
+the last one that contains a $2$, change that $2$ to $0$.
+\end{example}
+
+\subsection{Irreducibility, entropy minimality and the junction property}
+The proof passes through two properties of a subshift: any two allowed words can be linked by some word
+(irreducibility), and no proper subshift carries all of the entropy (entropy minimality). Example~\ref{ex:onetwo}
+fails both.
+
+\begin{definition}[Irreducible; entropy minimal]\label{def:irr}
+A subshift $X$ is \emph{irreducible} if for all $u,v\in\Lg(X)$ there is a word $t$ with $utv\in\Lg(X)$. It is
+\emph{entropy minimal} if every nonempty subshift $Y\subsetneq X$ has $h(Y)<h(X)$.
+\end{definition}
+The convention ``nonempty proper'' matters only when $h(X)=0$: then entropy minimal means that $X$ has no nonempty proper
+subshift.
+
+\begin{example}\label{ex:entmin}
+The full shift $\{0,1\}^{\Z}$ is entropy minimal: if $Y$ is a proper subshift, some word $w$ of some length $n$ does
+not occur in $Y$, so $|\Lg_{kn}(Y)|\le(2^n-1)^k$ and $h(Y)\le\frac1n\log(2^n-1)<\log2$. The subshift $Z$ of
+Example~\ref{ex:onetwo} is not entropy minimal ($\{0,1\}^{\Z}\subsetneq Z$ has entropy $\log2=h(Z)$), and it is not
+irreducible (the word $2t2$ is never allowed).
+\end{example}
+
+The following gluing property of \emph{two} words is the central notion of the note.
+
+\begin{definition}[Junction property $\J(a,b)$]\label{def:J}
+Let $a,b\ge0$ be integers. A subshift $X$ has the \emph{junction property} $\J(a,b)$ if for all $u,v\in\Lg(X)$ there
+are words $u'\in B_a(u)$ and $v'\in B_b(v)$ with $u'v'\in\Lg(X)$: any two allowed words can be joined after at most $a$
+changes in the left word and at most $b$ in the right word.
+\end{definition}
+The property $\J(m,0)$ is the \emph{left almost specification} of \cite{CP} with $g\equiv m$, and $\J(0,m)$ is its mirror image.
+Almost specification with $g\le m$ implies $\J(m,m)$ (take $k=2$). If $a\le a'$ and $b\le b'$ then $\J(a,b)$ implies
+$\J(a',b')$.
+
+\begin{example}\label{ex:J}
+The golden mean shift has $\J(1,0)$ (Example~\ref{ex:goldenAS}) and $\J(0,1)$ (change the first letter of the right
+word to $0$; for instance $101\cdot001=101001$ is allowed), but not $\J(0,0)$, since $1\cdot1$ is forbidden. The subshift
+$Z$ of Example~\ref{ex:onetwo} has $\J(1,0)$: if both words contain a $2$, change the $2$ of the left word to $0$.
+\end{example}
+
+\subsection{Three standard facts}
+\begin{lemma}[Word counts \cite{CP}]\label{lem:fekete}
+For every subshift $Y$ and every $n\ge1$, $|\Lg_n(Y)|\ge e^{nh(Y)}$.
+\end{lemma}
+\begin{proof}
+Every word of length $m+n$ is a word of length $m$ followed by one of length $n$, so
+$|\Lg_{m+n}(Y)|\le|\Lg_m(Y)|\,|\Lg_n(Y)|$, and by Fekete's lemma $h(Y)=\inf_n\frac1n\log|\Lg_n(Y)|$.
+\end{proof}
+
+For a set $D$ of words, write $D_n$ for its words of length $n$ and $h(D)=\limsup_n\frac1n\log|D_n|$. If $D$ is
+factorial, $X(D)$ denotes the set of points of $A^{\Z}$ all of whose subwords lie in $D$; it is closed and
+shift-invariant.
+
+\begin{lemma}[Factorial sets; \cite{CP}]\label{lem:factorial}
+Let $D$ be a factorial set of words. If $X(D)=\emptyset$ then $D$ is finite. Otherwise $h(D)\le h(X(D))$.
+\end{lemma}
+\begin{proof}
+For $n,k\ge0$ let $D^{(k)}_n$ be the set of words $v$ of length $n$ such that $cvd\in D$ for some words $c,d$ of length
+$k$. Since $D$ is factorial, $D^{(k+1)}_n\subseteq D^{(k)}_n$. We claim $\bigcap_kD^{(k)}_n=\Lg_n(X(D))$. A point of
+$X(D)$ containing $v$ gives such words $cvd$ for every $k$. Conversely, if $v\in D^{(k)}_n$ for all $k$, choose
+$c_kvd_k\in D$ with $|c_k|=|d_k|=k$, points $x_k$ with $x_k$ equal to $c_kvd_k$ on the coordinates $[-k,n+k)$, and a
+limit point $x$; every subword of $x$ is a subword of some $c_kvd_k$, hence in $D$, so $x\in X(D)$ and $v$ occurs in $x$.
+A decreasing sequence of finite sets is eventually constant, so $D^{(k)}_n=\Lg_n(X(D))$ for all $k\ge k(n)$.
+
+Fix $n$, put $k=k(n)$, and let $w\in D$ have length $r\ge2k+n$. Write $w=c\,b_1\cdots b_q\,e$ with $|c|=k$,
+$|b_i|=n$, $q=\lfloor(r-2k)/n\rfloor$ and $|e|\ge k$. Each $b_i$ has at least $k$ letters of $w$ on each side, so
+$b_i\in D^{(k)}_n=\Lg_n(X(D))$. Hence $|D_r|\le|A|^{2k+n}|\Lg_n(X(D))|^q$. If $X(D)=\emptyset$, take $n=1$: then
+$\Lg_1(X(D))=\emptyset$ and $D$ has no word of length $\ge2k(1)+1$. Otherwise $h(D)\le\frac1n\log|\Lg_n(X(D))|$ for every
+$n$, and letting $n\to\infty$ gives $h(D)\le h(X(D))$.
+\end{proof}
+
+\begin{proposition}[The measure centre]\label{prop:centre}
+Let $X$ have almost specification with mistake function $g$.
+\begin{enumerate}[label=(\alph*)]
+\item Every invariant measure on $X$ is carried by $\Xh$. Hence $h(\Xh)=h(X)$, and $X$ and $\Xh$ have the same MMEs.
+\item \textup{(\cite{CP})} $\Xh$ has almost specification with the same mistake function $g$.
+\item If $g\le m$ for some $m$, then $\Xh$ is irreducible.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Each invariant measure gives full measure to its support, which lies in $\Xh$; so the invariant measures of $X$ and
+of $\Xh$ are the same, and the variational principle gives $h(\Xh)=h(X)$.
+(b) This is part of a theorem of \cite{CP} on the measure centre, proved there by a direct argument.
+(c) Let $u,v\in\Lg(\Xh)$ and let $\mu$ be an invariant measure with $\mu[u]>0$. By Poincar\'e recurrence, almost every
+point of $[u]$ returns to $[u]$ infinitely often; take such a point $x$ in the support of $\mu$, so that $x\in\Xh$. Then
+$x$ contains $m+1$ pairwise disjoint occurrences of $u$, and the stretch of $x$ covering them is a word
+$w_u\in\Lg(\Xh)$. Build $w_v\in\Lg(\Xh)$ with $m+1$ disjoint copies of $v$ in the same way. By (b), there are
+$w_u'\in B_m(w_u)$ and $w_v'\in B_m(w_v)$ with $w_u'w_v'\in\Lg(\Xh)$. At most $m$ of the $m+1$ copies of $u$ are hit by
+a change, so one copy survives in $w_u'$; likewise for $v$ in $w_v'$. The stretch of $w_u'w_v'$ from that copy of $u$ to
+that copy of $v$ has the form $utv$, and it is allowed.
+\end{proof}
+
+\paragraph{Notation.} Table~\ref{tab:notation} lists the symbols used later.
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{p{3.6cm}p{8.6cm}p{2.4cm}}
+\hline
+Symbol & Meaning & See\\
+\hline
+$\Lg$, $\Lg_n$ & language of the subshift under discussion; its words of length $n$ & Def.~\ref{def:subshift}\\
+$h$ & entropy of that subshift & Def.~\ref{def:subshift}\\
+$d$, $B_r(w)$ & Hamming distance; all words within distance $r$ of $w$ & Section~2.2\\
+$\Xh$ & measure centre & Def.~\ref{def:mme}\\
+$\J(a,b)$ & junction property & Def.~\ref{def:J}\\
+$U,V,U',V'$, $\tau$, $T$ & synchronising pair, fixed repairs, $\tau=U'V'$, $T=|\tau|$ & Lemma~S\\
+$G$, $\Cp$, $\Cs$ & cores between $V$ and $U$; prefix and suffix sets & Section~\ref{ssec:Uproof}\\
+$Y$, $\W$, $o$ & full-entropy proper subshift, its language, a word not in $\W$ & Section~\ref{ssec:setup}\\
+$(a^*,b^*)$ & maximal pair of Lemma L & Lemma~L\\
+$B(y)=\kappa\tilde y\delta$, $\theta(y)$ & block built from $y$; its type $(\kappa,\delta)$ & Lemma~B\\
+$\Yc_n$, $a_n$ & words of $\Lg_n(Y)$ starting with $b^*$; $a_n=|\Yc_n|e^{-nh}$ & Section~\ref{ssec:count}\\
+\hline
+\end{tabular}
+\caption{Notation.}
+\label{tab:notation}
+\end{table}
+
+\paragraph{Summary.} By Proposition~\ref{prop:centre}, questions about MMEs of a subshift with almost specification
+and bounded $g$ can be asked about its measure centre, which is irreducible and has the same property. From now on
+the two-word gluing properties $\J(a,b)$ carry the argument.
+
+%======================================================================
+\section{From entropy minimality to uniqueness: Theorem U}\label{sec:U}
+This section proves that for subshifts that glue any two words with boundedly many changes, entropy minimality is
+enough for a unique MME. The tool is Climenhaga's uniqueness criterion \cite{C}, which needs a collection $G$ of
+``good'' words that can be concatenated with connecting words of a fixed length. We build $G$ from a pair of words that
+is as hard as possible to glue (Lemma~S).
+
+\begin{keyresult}
+\begin{thmU}
+\begin{enumerate}[label=(\alph*)]
+\item Let $X$ be an irreducible subshift with $\J(m,m)$ for some $m\ge1$. If $X$ is entropy minimal, then $X$ has
+exactly one MME, and its support is $X$.
+\item Let $X$ have almost specification with a mistake function $g\le m$. If the measure centre $\Xh$ is entropy
+minimal, then $X$ has exactly one MME, and its support is $\Xh$.
+\end{enumerate}
+\end{thmU}
+\end{keyresult}
+
+\begin{inwords}
+\textbf{In words.} For bounded almost specification, uniqueness of the MME is reduced to a topological question:
+does every proper subshift of the measure centre have smaller entropy? Nothing about the size of $m$ is used.
+\end{inwords}
+
+\subsection{Climenhaga's criterion}
+We restate the criterion in our notation. For a set $D$ of words, $D_n$ is the set of its words of length $n$.
+
+\begin{thmC}[\cite{C}]
+Let $X$ be a subshift with language $\Lg$ and entropy $h$. Suppose there are sets $\Cp,G,\Cs\subseteq\Lg$, with
+$\eps\in\Cp$ and $\eps\in\Cs$, such that:
+\begin{enumerate}[label=(\Roman*)]
+\item every $w\in\Lg$ can be written $w=u^{\mathrm p}vu^{\mathrm s}$ with $u^{\mathrm p}\in\Cp$, $v\in G$,
+$u^{\mathrm s}\in\Cs$;
+\item[(II$'$)] $Q:=\Big(\sum_{i\ge0}|\Cp_i|e^{-ih}\Big)\Big(\sum_{k\ge0}|\Cs_k|e^{-kh}\Big)<\infty$;
+\item[(III)] there is $T\in\N$ such that for all $u,v,w,x\in G$ there are $p,q,r\in\Lg_T$ with $upvqwrx\in\Lg$;
+\item[(IV$'$)] there is $L\in\N$ such that for all $k,n\in\N$ and $w^{(1)},\dots,w^{(k)}\in G_n$ there are
+$u^{(1)},\dots,u^{(k-1)}\in\Lg_L$ with $w^{(1)}u^{(1)}w^{(2)}\cdots u^{(k-1)}w^{(k)}\in\Lg$.
+\end{enumerate}
+Then $X$ has a unique MME.
+\end{thmC}
+In \cite{C} the proof (in the section ``Proof of the general result'') follows an argument of Pacifico, Yang and Yang \cite{PYY}. Unlike older criteria of
+this type, it asks for no closure property of $G$ beyond (III) and (IV$'$).
+
+\subsection{The synchronising pair}
+Assume $X$ is irreducible with $\J(m,m)$, $m\ge1$, and write $\Lg=\Lg(X)$. For $a,b\in\Lg$ let
+\[
+c(a,b)=\min\{d(a,a')+d(b,b'):\ a'\in B_m(a),\ b'\in B_m(b),\ a'b'\in\Lg\},
+\]
+the least total number of changes needed to glue $a$ to $b$ within the budgets. By $\J(m,m)$ the set is nonempty, so
+$c(a,b)\in\{0,1,\dots,2m\}$.
+
+\begin{keyresult}
+\begin{lemS}
+There are nonempty words $U,V\in\Lg$ and words $U',V'$ with $|U'|=|U|$, $|V'|=|V|$, such that $VU\in\Lg$ and
+\[
+\text{for all words } p,q:\qquad pU\in\Lg\ \text{ and }\ Vq\in\Lg\quad\Longrightarrow\quad pU'V'q\in\Lg.
+\tag{S}
+\]
+\end{lemS}
+\end{keyresult}
+
+\begin{inwords}
+\textbf{In words.} Whatever stands to the left of $U$ and to the right of $V$, the junction ``$U$ then $V$'' can be
+repaired by one and the same fixed replacement $U'V'$, without touching anything else.
+\end{inwords}
+
+\begin{proof}
+\emph{(a) A global maximum, localised.} The function $c$ takes values in a finite set, so it has a maximum $i$ over
+\emph{all} pairs in $\Lg\times\Lg$, attained at some $(a^\circ,b^\circ)$. We may take both words nonempty: if
+$\ell a^\circ\in\Lg$ and $b^\circ r\in\Lg$ for letters $\ell,r$, then $c(\ell a^\circ,b^\circ r)\ge c(a^\circ,b^\circ)$,
+because a gluing of the longer pair restricts to a gluing of $(a^\circ,b^\circ)$ within the same budgets, and so
+$(\ell a^\circ,b^\circ r)$ also attains $i$. Now let $wa^\circ\in\Lg$ and $b^\circ z\in\Lg$. Since $i$ is the global
+maximum, $c(wa^\circ,b^\circ z)\le i$; take a gluing $(a'',b'')$ of total cost at most $i$. Let $\alpha$ be the last
+$|a^\circ|$ letters of $a''$ and $\beta$ the first $|b^\circ|$ letters of $b''$. Then $\alpha\in B_m(a^\circ)$,
+$\beta\in B_m(b^\circ)$ and $\alpha\beta\in\Lg$ (a subword of $a''b''$), so the changes inside this window number at
+least $c(a^\circ,b^\circ)=i$. Hence there are no changes outside it: $a''=w\alpha$ and $b''=\beta z$.
+
+\emph{(b) Nested sets.} For $wa^\circ\in\Lg$ and $b^\circ z\in\Lg$ put
+$D(w,z)=\{(\alpha,\beta)\in B_m(a^\circ)\times B_m(b^\circ):\ w\alpha\beta z\in\Lg\}$. By (a) it is nonempty, and
+$D(pw,zq)\subseteq D(w,z)$ whenever both are defined (subwords of allowed words are allowed). All these sets lie in one
+finite set, so we can choose $(w_0,z_0)$ with $|D(w_0,z_0)|$ smallest; then $D(pw_0,z_0q)=D(w_0,z_0)$ for every
+admissible extension. Fix $(\alpha,\beta)\in D(w_0,z_0)$.
+
+\emph{(c) The words.} By irreducibility choose $t$ with $b^\circ z_0tw_0a^\circ\in\Lg$, and put
+\[
+U=w_0a^\circ,\qquad V=b^\circ z_0t,\qquad U'=w_0\alpha,\qquad V'=\beta z_0t .
+\]
+Then $VU\in\Lg$, and $U,V$ are nonempty. If $pU\in\Lg$ and $Vq\in\Lg$, then $pw_0a^\circ\in\Lg$ and $b^\circ z_0(tq)\in\Lg$, so
+$(\alpha,\beta)\in D(pw_0,z_0tq)=D(w_0,z_0)$, that is, $pw_0\alpha\beta z_0tq=pU'V'q\in\Lg$.
+\end{proof}
+
+\begin{example}[Lemma S in the golden mean shift, $m=1$]\label{ex:S}
+In the golden mean shift, $c(a,b)=1$ if $a$ ends and $b$ begins with $1$, and $c(a,b)=0$ otherwise; so $i=1$, attained at
+$(a^\circ,b^\circ)=(1,1)$. For $w$ ending in $0$ (or empty) and $z$ beginning with $0$ (or empty),
+$D(w,z)=\{(0,0),(0,1),(1,0)\}$, so $w_0=z_0=\eps$ already has the smallest $D$. Take $(\alpha,\beta)=(0,1)$ and $t=0$
+(as $101$ is allowed). Then $U=1$, $V=10$, $U'=0$, $V'=10$ and $\tau=U'V'=010$. Property (S) says: if $p$ does not end in
+$1$, then $p\,010\,q$ is allowed for every allowed $q$, which is true.
+\end{example}
+
+\subsection{Proof of Theorem U}\label{ssec:Uproof}
+
+\begin{proofidea}
+\textbf{Idea of the proof.} Let $G$ be the set of words $s$ that fit between the markers, $VsU\in\Lg$. By (S), any
+words of $G$ can be concatenated with the single fixed connecting word $\tau=U'V'$, which gives (III) and (IV$'$).
+Every allowed word splits as (a word without $V$, except at its end)(a word of $G$)(a word without $U$, except at its start), which is (I).
+Entropy minimality says that words avoiding $V$ (or $U$) are exponentially rarer than all words, which is (II$'$).
+\end{proofidea}
+
+\begin{proof}[Proof of Theorem U]
+(a) Take $U,V,U',V'$ from Lemma~S, put $\tau=U'V'$, $T=|\tau|$, and
+\begin{align*}
+G&=\{s\in\Lg:\ VsU\in\Lg\},\\
+\Cp&=\{w\in\Lg:\ V\text{ occurs in }w\text{ at most as a suffix}\},\\
+\Cs&=\{w\in\Lg:\ U\text{ occurs in }w\text{ at most as a prefix}\}.
+\end{align*}
+Then $\eps\in G$ (as $VU\in\Lg$) and $\eps\in\Cp\cap\Cs$.
+
+\emph{Closure.} If $s_1,s_2\in G$, then $p=Vs_1$ and $q=s_2U$ satisfy $pU\in\Lg$ and $Vq\in\Lg$, so (S) gives
+$Vs_1\tau s_2U\in\Lg$, that is, $s_1\tau s_2\in G$. By induction $s_1\tau s_2\tau\cdots\tau s_k\in G\subseteq\Lg$ for
+all $s_1,\dots,s_k\in G$. With $s_1=s_2=\eps$ this shows $\tau\in\Lg_T$. Hence (III) holds with $p=q=r=\tau$, and
+(IV$'$) holds with $L=T$ and all connecting words equal to $\tau$.
+
+\emph{(I).} Let $w\in\Lg$ have letters $w_1\cdots w_n$. If $V$ does not occur in $w$, then $w=w\cdot\eps\cdot\eps$ with
+$w\in\Cp$. If $V$ occurs and $U$ does not, then $w=\eps\cdot\eps\cdot w$ with $w\in\Cs$. Otherwise let $e$ be the end
+position of the first occurrence of $V$ and $j$ the start position of the last occurrence of $U$.
+If $j>e$, put $x=w_1\cdots w_e$, $s=w_{e+1}\cdots w_{j-1}$ and $y=w_j\cdots w_n$. Any occurrence of $V$ in $x$ ends at or
+before $e$, so it is the first one, a suffix of $x$: $x\in\Cp$. Any occurrence of $U$ in $y$ starts at or after $j$, so it is
+the last one, a prefix of $y$: $y\in\Cs$. And $VsU=w_{e-|V|+1}\cdots w_{j+|U|-1}$ is a subword of $w$, so $s\in G$.
+If $j\le e$, put $x=w_1\cdots w_{e-1}$, which contains no $V$, and $y=w_e\cdots w_n$. An occurrence of $U$ in $y$ starts
+at a position $\ge e\ge j$ and is an occurrence in $w$, so it starts at $j$; hence there is at most one, starting at $e$,
+and $y\in\Cs$. Then $w=x\cdot\eps\cdot y$.
+
+\emph{(II$'$).} This is the only place where entropy minimality is used. Let $D_V$ be the set of words of $\Lg$ in which
+$V$ does not occur. It is factorial, and $X(D_V)=X_V:=\{x\in X:\ V\text{ does not occur in }x\}$, a subshift of $X$ that is
+proper because $V\in\Lg$ is nonempty. By entropy minimality, either $X_V=\emptyset$, and then $D_V$ is finite by
+Lemma~\ref{lem:factorial}; or $h(X_V)<h$, and then $h(D_V)<h$ by Lemma~\ref{lem:factorial}. A word of $\Cp$ of length
+$n\ge1$ with its last letter removed lies in $D_V$, so $|\Cp_n|\le|A|\,|(D_V)_{n-1}|$, and $\sum_n|\Cp_n|e^{-nh}$ is
+either a finite sum or dominated by a convergent geometric series. The same argument with $U$ applies to $\Cs$. So
+$Q<\infty$.
+
+Theorem~C now gives a unique MME $\mu$. Its support is a nonempty subshift whose entropy is at least $h_\mu=h$, so by
+entropy minimality it is all of $X$.
+
+(b) By Proposition~\ref{prop:centre}, $\Xh$ is irreducible and has almost specification with $g\le m$, hence
+$\J(m,m)$; we may take $m\ge1$. By (a), $\Xh$ has exactly one MME, with support $\Xh$, and by
+Proposition~\ref{prop:centre}(a) the MMEs of $X$ are those of $\Xh$.
+\end{proof}
+
+\paragraph{Where the hypotheses are used.} The bound $m$ makes the cost $c$ take finitely many values, so that the
+\emph{global} maximum in Lemma~S exists; a maximum over a restricted set of pairs would not localise the changes.
+Irreducibility gives the connector $t$, which makes $VU$ allowed and puts $\eps$ in $G$; the empty word is needed in (I).
+Entropy minimality is used only for (II$'$). The case $h=0$ is included: then entropy minimality forces $X_V=\emptyset$.
+\begin{example}[The decomposition in the golden mean shift]
+With $U=1$, $V=10$ from Example~\ref{ex:S}, the word $w=1001$ has its first $V$ ending at $e=2$ and its last $U$ starting at
+$j=4$, so $w=x\,s\,y$ with $x=10$, $s=0$, $y=1$, and indeed $VsU=1001$ is allowed.
+\end{example}
+
+\paragraph{Summary.} Theorem~U reduces everything to entropy minimality. Lemma~S, the zero-change concatenation of
+words of $G$, is used again in Section~\ref{sec:J}.
+
+%======================================================================
+\section{The junction lemma}\label{sec:junction}
+This section shows how a budget of $m$ changes per word, applied to a chain of three words, forces a one-sided
+gluing property. It is the only place where almost specification for more than two words is used.
+
+\begin{lemma}[Junction lemma]\label{lem:junction}
+Let $X$ be irreducible with almost specification for a mistake function $g\le m$. Let $a,b\ge0$ with $a+b\ge m-1$.
+Then $X$ has $\J(m,b)$ or $\J(a,m)$.
+\end{lemma}
+\begin{proof}
+Suppose both fail. Failure of $\J(m,b)$ gives $u,v\in\Lg$ such that whenever $u'\in B_m(u)$ and $u'v'\in\Lg$ with
+$|v'|=|v|$, we have $d(v,v')\ge b+1$. Failure of $\J(a,m)$ gives $p,q\in\Lg$ such that whenever $q'\in B_m(q)$ and
+$p'q'\in\Lg$ with $|p'|=|p|$, we have $d(p,p')\ge a+1$. By irreducibility choose $t$ with $vtp\in\Lg$, and apply almost
+specification to the three words $u$, $vtp$, $q$: there are $u'\in B_m(u)$, $w'\in B_m(vtp)$ and $q'\in B_m(q)$ with
+$u'w'q'\in\Lg$. Split $w'=v't'p'$ with $|v'|=|v|$, $|p'|=|p|$. The subword $u'v'$ is allowed, so $d(v,v')\ge b+1$; the
+subword $p'q'$ is allowed, so $d(p,p')\ge a+1$. The positions of $v$ and $p$ in $vtp$ are disjoint, so
+$d(vtp,w')\ge a+b+2\ge m+1$, a contradiction.
+\end{proof}
+
+\begin{corollary}[Budget three]\label{cor:junction3}
+If $X$ is irreducible with almost specification for a mistake function $g\le3$, then $X$ has $\J(3,1)$ or $\J(1,3)$.
+\end{corollary}
+\begin{proof}
+Take $m=3$ and $a=b=1$, so $a+b=2=m-1$.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} With three changes per word, if one pair of words needs two changes on the right to be glued (even
+after three on the left), and another pair needs two on the left (even after three on the right), then a three-word
+chain containing both junctions needs $2+2=4$ changes in its middle word. So one of the two one-change gluings always
+works. With $g\le2$ the lemma gives $\J(2,1)$ or $\J(0,2)$, hence $\J(2,1)$ or $\J(1,2)$. With $g\le4$ the condition
+$a+b\ge3$ excludes $a=b=1$; the best one gets is, for example, ``$\J(4,1)$ or $\J(2,4)$'', and in Pavlov's example the first alternative
+fails (Section~\ref{sec:sharp}). For $m=1$ and $a=b=0$ the lemma gives $\J(1,0)$ or
+$\J(0,1)$, that is, one-sided almost specification; compare the corresponding step for $g\equiv1$ in \cite{CP}.
+\end{inwords}
+
+\paragraph{Summary.} For budget three, the junction lemma turns almost specification for chains of three words into a
+gluing property of pairs with one change on a fixed side, $\J(3,1)$ or $\J(1,3)$. The next section shows that such a
+property forces entropy minimality.
+
+%======================================================================
+\section{One change on one side forces entropy minimality: Theorem J}\label{sec:J}
+This section proves the step that was missing for $g=2,3$: a gluing property with one change on a fixed side forces
+entropy minimality. The proof is by contradiction. Assuming a proper subshift $Y$ of full entropy, we first fix $Y$
+and a word $o$ that never occurs in it; then we prove three gluing lemmas that turn each word of $Y$ into a block that
+can be concatenated freely; then we show that words of $Y$ with a fixed beginning are plentiful; finally we count the
+concatenations of blocks and obtain more allowed words than entropy $h$ permits.
+
+\begin{keyresult}
+\begin{thmJ}
+Let $X$ be an irreducible subshift with $\J(1,m)$ or $\J(m,1)$ for some $m\ge0$. Then $X$ is entropy minimal.
+\end{thmJ}
+\end{keyresult}
+
+\begin{inwords}
+\textbf{In words.} If any two allowed words can be glued with at most one change on one fixed side (and any bounded
+number on the other), then no proper subshift can have full entropy. No almost specification for chains of words
+is assumed.
+\end{inwords}
+
+\paragraph{Reductions.} The reversed subshift $X^{\mathrm R}=\{(x_{-i})_{i\in\Z}:x\in X\}$ is irreducible, has the
+same entropy, its subshifts are the reversals of those of $X$, and it has $\J(m,1)$ exactly when $X$ has $\J(1,m)$. So it is
+enough to treat $\J(1,m)$. Since $\J(1,m)$ implies $\J(1,m')$ for $m'\ge m$, we may assume $m\ge1$. Then $\J(1,m)$
+implies $\J(m,m)$, so Lemma~S applies to $X$. Write $\Lg=\Lg(X)$ and $h=h(X)$.
+
+\begin{proofidea}
+\textbf{Idea of the proof.} Suppose a proper subshift $Y$ has entropy $h$. We take words $y$ of $Y$ that begin with a
+fixed word $b^*$ and turn each into a word $B(y)$ of the core set $G$ of Section~\ref{sec:U}. On the left of $y$ a
+maximal-pair argument (Lemma~L) confines all changes to a bounded window at the start of $y$; on the right one use of
+$\J(1,m)$ attaches a fixed word carrying markers, at the price of at most \emph{one} change anywhere in $y$
+(Lemma~B). Words of $G$ concatenate with no changes (Lemma~S). Reading $y$ back from a long concatenation costs a
+factor $|A|\cdot|y|$ (where the one change is, and what it was); the markers, made of a word $o$ that never occurs in
+$Y$, show where each block ends. Words of $Y$ starting with $b^*$ are plentiful in the sense that
+$\sum_n(\text{their number})\,e^{-nh}/n=\infty$ (Lemma~\ref{lem:count}). So the factor $1/|y|$ is affordable, and
+concatenations of $k$ blocks produce more allowed words than entropy $h$ allows. Figure~\ref{fig:chain} shows a
+concatenation.
+\end{proofidea}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.55cm,y=0.55cm]
+\draw (0,0) rectangle (1.4,1); \node at (0.7,0.5) {$V$};
+\draw[fill=gray!25] (1.4,0) rectangle (2.4,1); \node at (1.9,0.5) {\scriptsize$\kappa_0$};
+\draw[pattern=north east lines,pattern color=gray!60] (2.4,0) rectangle (3.4,1);
+\draw (2.4,0) rectangle (9.4,1); \node at (6.4,0.5) {$\tilde y_1$};
+\node[red] at (5.0,0.5) {$\boldsymbol\times$};
+\draw[fill=gray!25] (9.4,0) rectangle (11.4,1); \node at (10.4,0.75) {\scriptsize$\delta_0$};
+\fill (9.8,0.2) rectangle (10.2,0.45); \fill (10.6,0.2) rectangle (11.0,0.45);
+\draw[fill=blue!10] (11.4,0) rectangle (12.8,1); \node at (12.1,0.5) {$\tau$};
+\draw[fill=gray!25] (12.8,0) rectangle (13.8,1); \node at (13.3,0.5) {\scriptsize$\kappa_0$};
+\draw[pattern=north east lines,pattern color=gray!60] (13.8,0) rectangle (14.8,1);
+\draw (13.8,0) rectangle (18.3,1); \node at (16.4,0.5) {$\tilde y_2$};
+\node[red] at (17.6,0.5) {$\boldsymbol\times$};
+\draw[fill=gray!25] (18.3,0) rectangle (20.3,1); \node at (19.3,0.75) {\scriptsize$\delta_0$};
+\fill (18.7,0.2) rectangle (19.1,0.45); \fill (19.5,0.2) rectangle (19.9,0.45);
+\draw[fill=blue!10] (20.3,0) rectangle (21.7,1); \node at (21.0,0.5) {$\tau$};
+\node at (22.6,0.5) {$\cdots$};
+\draw (23.5,0) rectangle (24.7,1); \node at (24.1,0.5) {$U$};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt}] (1.4,-0.15) -- (11.4,-0.15) node[midway,below=4pt] {\small block $B(y_1)$};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt}] (12.8,-0.15) -- (20.3,-0.15) node[midway,below=4pt] {\small block $B(y_2)$};
+\end{tikzpicture}
+\caption{The word $V\,B(y_1)\,\tau\,B(y_2)\,\tau\cdots U$, which is allowed by Lemma~S. Each block contains its word
+$y_j$ of $Y$, unchanged except in a short hatched window at its start (the length of $b^*$) and at one uncontrolled
+position (cross). The block ends with $\delta_0$, which carries two intact copies of the marker word $o$ (black
+rectangles); since $o$ never occurs in $Y$, a word with one change cannot contain two disjoint copies of $o$, so the
+markers reveal where each block ends.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{Set-up}\label{ssec:setup}
+Assume, for a contradiction, that $X$ has $\J(1,m)$, $m\ge1$, is irreducible, and is not entropy minimal.
+
+\begin{lemma}[A minimal full-entropy subshift]\label{lem:zorn}
+There is a nonempty subshift $Y\subsetneq X$ with $h(Y)=h$ such that every nonempty proper subshift of $Y$ has
+entropy less than $h$.
+\end{lemma}
+\begin{proof}
+Fix a nonempty subshift $Z_0\subsetneq X$ with $h(Z_0)=h$, and let $\mathcal F$ be the family of nonempty subshifts
+$Z\subseteq Z_0$ with $h(Z)=h$, ordered by inclusion. For a chain $(Z_\gamma)$ in $\mathcal F$ let
+$Z_\infty=\bigcap_\gamma Z_\gamma$. By compactness, $\Lg_n(Z_\infty)=\bigcap_\gamma\Lg_n(Z_\gamma)$. The finite sets
+$\Lg_n(Z_\gamma)$ form a chain, so the intersection equals one of them, which has at least $e^{nh}$ elements by
+Lemma~\ref{lem:fekete}. Hence $Z_\infty$ is nonempty with $h(Z_\infty)=h$, and Zorn's lemma gives a minimal
+element $Y$ of $\mathcal F$. A nonempty proper subshift of $Y$ with entropy $h$ would also lie in $\mathcal F$.
+\end{proof}
+
+Fix such a $Y$, write $\W=\Lg(Y)$, and fix a word $o\in\Lg\setminus\W$ (it exists since $Y\ne X$). No word of $\W$
+contains $o$.
+
+\subsection{The three gluing lemmas}
+
+\paragraph{Gluing a fresh word of $Y$ on the left.} For $a\in\Lg$ and $b\in\W$ let
+\[
+c_L(a,b)=\min\{d(a,a')+d(b,b'):\ a'\in B_1(a),\ b'\in B_m(b),\ a'b'\in\Lg\}\in\{0,1,\dots,m+1\},
+\]
+which is defined by $\J(1,m)$. Let $i_L$ be its maximum over \emph{all} pairs $(a,b)\in\Lg\times\W$, attained at
+$(a^*,b^*)$. We choose $b^*$ nonempty: extending $b^*$ to the right inside $\W$ does not decrease $c_L$ (a gluing of
+the longer pair restricts to one of the shorter) and keeps the pair in $\Lg\times\W$.
+
+\begin{lemL}[Relative localisation]
+If $wa^*\in\Lg$ and $b^*z\in\W$, then there are $\alpha\in B_1(a^*)$ and $\beta\in B_m(b^*)$ with
+$w\alpha\beta z\in\Lg$.
+\end{lemL}
+\begin{proof}
+The pair $(wa^*,b^*z)$ lies in $\Lg\times\W$, so $c_L(wa^*,b^*z)\le i_L$: there is a gluing $(a'',b'')$ with
+$a''\in B_1(wa^*)$, $b''\in B_m(b^*z)$, $a''b''\in\Lg$ and total cost at most $i_L$. Let $\alpha$ be the last $|a^*|$
+letters of $a''$ and $\beta$ the first $|b^*|$ letters of $b''$. Then $\alpha\in B_1(a^*)$, $\beta\in B_m(b^*)$ and
+$\alpha\beta\in\Lg$, so the window carries at least $c_L(a^*,b^*)=i_L$ changes. There are none outside it:
+$a''=w\alpha$ and $b''=\beta z$.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} When an \emph{unmodified} word of $Y$ beginning with $b^*$ is glued to the right of a word ending
+with $a^*$, all changes can be kept inside $a^*$ and $b^*$. The maximum is taken over left words in all of $\Lg$ but
+right words only in $\W$, so the lemma applies only when the right word is still a word of $Y$; this is why it is
+used first, before anything else is glued to $y$.
+\end{inwords}
+
+\paragraph{Concatenation with no changes.} Lemma~S of Section~\ref{sec:U} applies to $X$ (with $\J(m,m)$). It gives
+$U,V,U',V'$, the word $\tau=U'V'$ and the core set $G=\{s\in\Lg:\ VsU\in\Lg\}$, and, as shown in the proof of
+Theorem~U,
+\begin{equation}\label{eq:concat}
+s_1,\dots,s_k\in G\quad\Longrightarrow\quad s_1\tau s_2\tau\cdots\tau s_k\in G\subseteq\Lg .
+\end{equation}
+
+\paragraph{Fixed words.} By irreducibility we fix, once and for all:
+\begin{itemize}[nosep]
+\item $P=Vt_1Vt_2$ with $Pa^*\in\Lg$ (two disjoint copies of $V$);
+\item a word $\omega\in\Lg$ containing $m+2$ pairwise disjoint copies of $o$;
+\item $R=\omega\,t'\,U\,s_1\,U\,s_2\cdots s_m\,U\in\Lg$ ($m+1$ disjoint copies of $U$, all to the right of $\omega$).
+\end{itemize}
+
+\begin{keyresult}
+\begin{lemB}[Blocks]
+For every $y\in\W$ that begins with $b^*$ there is a word $B(y)=\kappa\,\tilde y\,\delta$ such that
+\begin{enumerate}[label=(\roman*),nosep]
+\item $VB(y)U\in\Lg$, that is, $B(y)\in G$;
+\item $|\tilde y|=|y|$, and outside its first $|b^*|$ letters $\tilde y$ differs from $y$ in at most one position;
+\item $\kappa$ and $\delta$ belong to finite sets $\mathcal K$ and $\mathcal D$ that do not depend on $y$;
+\item every $\delta\in\mathcal D$ begins with a word $\omega'\in B_m(\omega)$, which contains at least two intact
+disjoint copies of $o$ (at positions that are among the $m+2$ fixed positions of the copies of $o$ in $\omega$).
+\end{enumerate}
+\end{lemB}
+\end{keyresult}
+
+\begin{inwords}
+\textbf{In words.} Every word $y$ of $Y$ that begins with $b^*$ becomes a word of the core set $G$ after a prefix
+$\kappa$ and a suffix $\delta$, taken from fixed finite lists, are attached, and after $y$ is changed inside its first
+$|b^*|$ letters and in at most one other position. The suffix starts with at least two intact copies of the marker $o$.
+\end{inwords}
+
+\begin{proof}
+Write $y=b^*z$.
+\emph{Step L.} Since $Pa^*\in\Lg$ and $b^*z\in\W$, Lemma~L gives $\alpha\in B_1(a^*)$ and $\beta\in B_m(b^*)$ with
+$\ell:=P\alpha\beta z\in\Lg$. The word $P$ is untouched.
+\emph{Step R.} Apply $\J(1,m)$ to the pair $(\ell,R)$: there are $\ell'\in B_1(\ell)$ and $R'\in B_m(R)$ with
+$\ell'R'\in\Lg$.
+\emph{Survivors.} The word $\ell'$ has at most one change, and $P$ contains two disjoint copies of $V$, so at least one
+copy of $V$ in the $P$-part of $\ell'$ is intact; take the first intact one. The word $R'$ has at most $m$ changes and $R$
+contains $m+1$ disjoint copies of $U$, so at least one is intact; take the first intact one. Likewise at least $2$ of the
+$m+2$ copies of $o$ in $\omega$ are intact in $R'$.
+Let $\kappa$ be the part of $\ell'$ strictly between the chosen $V$ and the last $|y|$ letters of $\ell'$; let
+$\tilde y$ be the last $|y|$ letters of $\ell'$; let $\delta$ be the part of $R'$ before the chosen $U$. Then
+$V\kappa\tilde y\delta U$ is a subword of $\ell'R'\in\Lg$, which is (i). The word $\tilde y$ is $\beta z$ with at most
+one change, and $\beta$ occupies the first $|b^*|$ letters, which is (ii). The word $\kappa$ is a suffix of a word of
+length $|Pa^*|$ and $\delta$ is a prefix of a word of length $|R|$, so both range over finite sets, which is (iii).
+Since $\omega$ lies to the left of every copy of $U$ in $R$, $\delta$ begins with the $\omega$-part of $R'$, which is (iv).
+All choices are made by a fixed rule, so $y\mapsto B(y)$ is a function.
+\end{proof}
+
+The budgets in Lemma~B, against the number of copies of each word that must survive:
+\begin{center}\small
+\begin{tabular}{llll}
+\hline
+word that must survive & copies & changes on that side & intact copies\\
+\hline
+$V$ in $P$ (Step R, left word) & $2$ & $1$ & $\ge1$\\
+$U$ in $R$ (Step R, right word) & $m+1$ & $m$ & $\ge1$\\
+marker $o$ in $\omega\subset R$ & $m+2$ & $m$ & $\ge2$\\
+\hline
+\end{tabular}
+\end{center}
+Step L does not touch $P$ at all, because Lemma~L confines its changes to $a^*$ and $b^*$. The \emph{type} of $y$ is
+$\theta(y)=(\kappa,\delta)\in\Theta:=\mathcal K\times\mathcal D$, a finite set.
+
+\subsection{Many words of $Y$ with a given beginning}\label{ssec:count}
+For $n\ge1$ let $\Yc_n$ be the set of words of $\Lg_n(Y)$ that begin with $b^*$, and let
+$a_n=|\Yc_n|e^{-nh}$. For a type $\theta\in\Theta$ let $a^\theta_n=e^{-nh}\,|\{y\in\Yc_n:\theta(y)=\theta\}|$, so that
+$a_n=\sum_\theta a^\theta_n$.
+
+\begin{lemma}[Counting lemma]\label{lem:count}
+$\sum_{n\ge1}a_n/n=\infty$. Consequently, for every $N\ge1$ there is a type $\theta_0$ with
+$\sum_{i\ge1}a^{\theta_0}_{iN}/(iN)=\infty$.
+\end{lemma}
+\begin{proof}
+Let $C$ be the set of words of $\W$ in which $b^*$ does not occur. It is factorial, and $X(C)$ is the subshift of $Y$
+of points in which $b^*$ does not occur; it is proper, since $b^*\in\W$. By the choice of $Y$ (Lemma~\ref{lem:zorn}),
+either $X(C)=\emptyset$, and then $C$ is finite by Lemma~\ref{lem:factorial}, or $h(X(C))<h$, and then $h(C)<h$. In both
+cases there are $K\ge1$ and $\vartheta\in(0,1)$ with $|C_j|\le K\vartheta^je^{jh}$ for all $j\ge0$.
+
+A word $w\in\Lg_n(Y)$ either contains no $b^*$, or $w=cy$ where the first occurrence of $b^*$ starts right after $c$;
+then $c\in C$ (an occurrence of $b^*$ inside $c$ would start earlier) and $y\in\Yc_{n-|c|}$, with $n-|c|\ge|b^*|\ge1$.
+With Lemma~\ref{lem:fekete},
+\[
+e^{nh}\le|\Lg_n(Y)|\le|C_n|+\sum_{j=0}^{n-1}|C_j|\,|\Yc_{n-j}|,\qquad\text{so}\qquad
+1\le K\vartheta^n+K\sum_{j=0}^{n-1}\vartheta^ja_{n-j}.
+\]
+Divide by $n$ and sum over $1\le n\le M$. With $i=n-j$, and since $n\ge i$,
+\[
+\sum_{n=1}^M\frac1n\le K\sum_{n\ge1}\vartheta^n+K\sum_{i=1}^Ma_i\sum_{n\ge i}\frac{\vartheta^{n-i}}{n}
+\le\frac{K}{1-\vartheta}\Big(1+\sum_{i=1}^M\frac{a_i}{i}\Big).
+\]
+The left side tends to infinity, so $\sum_ia_i/i=\infty$.
+
+For the second claim, note that every word of $\Yc_j$ extends to the right inside $Y$, and different words have different
+extensions, so $|\Yc_j|\le|\Yc_{j+r}|$ and $a_j\le e^{hr}a_{j+r}$ for $r\ge0$. For $j\ge1$ let $iN=\lceil j/N\rceil N$; then
+$0\le iN-j<N$ and $iN\le Nj$, so $a_j/j\le N e^{hN}a_{iN}/(iN)$, and each $i$ arises from at most $N$ values of $j$.
+Hence $\sum_ja_j/j\le N^2e^{hN}\sum_ia_{iN}/(iN)$, and the last sum diverges. Since $\Theta$ is finite and
+$a_{iN}=\sum_\theta a^\theta_{iN}$, some $\theta_0$ has a divergent sum.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} Entropy minimality of $Y$ makes the words of $Y$ that avoid $b^*$ exponentially rare, so almost
+every word of $Y$ is (a short prefix)(a word beginning with $b^*$). This forces the weights $a_n$ of the words beginning
+with $b^*$ to be large on average, large enough that $\sum a_n/n$ diverges. The divergence of the harmonic series is
+the source of the divergence.
+\end{inwords}
+
+\subsection{The chain map and its fibres}
+Fix $N\ge\max(|\omega|,|b^*|+1)$, and then a type $\theta_0=(\kappa_0,\delta_0)$ as in Lemma~\ref{lem:count}. For
+$k\ge1$ an \emph{input} is a sequence $(y_1,\dots,y_k)$ with $y_j\in\Yc_{i_jN}$, $\theta(y_j)=\theta_0$, $i_j\ge1$. Put
+\[
+\Phi(y_1,\dots,y_k)=B(y_1)\,\tau\,B(y_2)\,\tau\cdots\tau\,B(y_k).
+\]
+By Lemma~B(i) and \eqref{eq:concat}, $\Phi(y_1,\dots,y_k)\in\Lg$. Each block is $B(y_j)=\kappa_0\tilde y_j\delta_0$, so
+$|\Phi|=\sum_j(|y_j|+c)-|\tau|$ with $c:=|\kappa_0|+|\delta_0|+|\tau|$.
+
+\begin{lemma}[Fibres]\label{lem:fibre}
+If two inputs with the same number $k$ of words have the same image under $\Phi$, then $|y_j|=|y'_j|$ for every $j$. Hence the
+number of inputs with a given image $\Phi(y_1,\dots,y_k)$ is at most $\prod_{j=1}^k|A|\,|y_j|$.
+\end{lemma}
+\begin{proof}
+Suppose $\Phi(y_1,\dots,y_k)=\Phi(y'_1,\dots,y'_k)$ and let $j$ be the first index with $|y_j|\ne|y'_j|$, say
+$|y_j|<|y'_j|$; as both lengths are multiples of $N$, $|y'_j|\ge|y_j|+N$. The earlier blocks have equal lengths, so the
+$j$-th blocks start at the same position $s$. In the first word, the positions $s+|\kappa_0|+|y_j|+[0,|\omega|)$ carry the
+beginning of $\delta_0$, which contains two disjoint intact copies of $o$ (Lemma~B(iv)). In the second word the same
+positions lie inside $\tilde y'_j$, at relative positions $[|y_j|,|y_j|+|\omega|)\subseteq[|b^*|,|y'_j|)$, because
+$|y_j|\ge N>|b^*|$ and $|\omega|\le N$. There $\tilde y'_j$ agrees with $y'_j\in\W$ except in at most one position
+(Lemma~B(ii)). A copy of $o$ avoiding that position would be a subword of $y'_j$, which is impossible as $o\notin\W$. So
+both copies of $o$ contain the one changed position, which is impossible for disjoint copies. Hence all lengths agree.
+
+Given the image and the lengths, every block occupies known positions, so every $\tilde y_j$ is known. A word $y_j$ with
+the given $\tilde y_j$ begins with $b^*$ and differs from $\tilde y_j$ in at most one later position, so there are at most
+$1+(|A|-1)(|y_j|-|b^*|)\le|A|\,|y_j|$ choices.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} Among inputs with the same number $k$ of words, the markers in the image show where each block
+ends, so the image determines all the lengths; each word $y_j$ is then known except for the position of its one
+possible change outside the first $|b^*|$ letters, and the original letter there.
+\end{inwords}
+
+\subsection{The contradiction}
+\begin{proof}[Proof of Theorem J]
+For $t\ge1$ let
+\[
+\rho_t:=\sum_{i=1}^t\frac{|\{y\in\Yc_{iN}:\theta(y)=\theta_0\}|\,e^{-h(iN+c)}}{|A|\,iN}
+=\frac{e^{-hc}}{|A|}\sum_{i=1}^t\frac{a^{\theta_0}_{iN}}{iN}.
+\]
+By Lemma~\ref{lem:count} we can fix $t$ with $\rho_t\ge2$. For $k\ge1$ let $\Omega_k$ be the set of images of inputs of
+length $k$ with all $i_j\le t$. Grouping inputs by their image and using Lemma~\ref{lem:fibre} (the bound depends only on
+the lengths, which are the same for all inputs with one image), and $e^{-h|\Phi|}\ge\prod_je^{-h(|y_j|+c)}$,
+\[
+\sum_{\phi\in\Omega_k}e^{-h|\phi|}=\sum_{\text{inputs}}\frac{e^{-h|\Phi(\text{input})|}}{\#\{\text{inputs with the same image}\}}
+\ge\sum_{\text{inputs}}\prod_{j=1}^k\frac{e^{-h(|y_j|+c)}}{|A|\,|y_j|}=\rho_t^k\ge2^k.
+\]
+On the other hand, the elements of $\Omega_k$ are distinct allowed words of length at most $k\Lambda$, where
+$\Lambda:=tN+c$. Since $\frac1n\log|\Lg_n|\to h$, for $\eta:=(\log2)/(2\Lambda)$ there is $C_\eta$ with
+$|\Lg_n|\le C_\eta e^{n(h+\eta)}$ for all $n$. Hence
+\[
+2^k\le\sum_{n=0}^{k\Lambda}|\Lg_n|e^{-hn}\le(k\Lambda+1)\,C_\eta\,e^{\eta k\Lambda}=(k\Lambda+1)\,C_\eta\,2^{k/2},
+\]
+which is false for large $k$. So $X$ is entropy minimal.
+\end{proof}
+
+\paragraph{Where the hypotheses are used.} The ``$1$'' in $\J(1,m)$ is used only in Lemma~B(ii): one uncontrolled change
+per block gives the factor $|A|\,|y|$ in Lemma~\ref{lem:fibre}, which the divergence of $\sum a_n/n$ pays for. With two
+uncontrolled changes the factor would be of order $|y|^2$, and $\sum a_n/n^2$ may converge
+(Section~\ref{sec:sharp}). The bound $m$ makes the maxima in Lemmas~L and~S exist; they must be \emph{global} maxima.
+Irreducibility is used to build the fixed words $t$ (in Lemma~S), $P$, $\omega$ and $R$, and nowhere else; $Y$ need not
+be irreducible. The case $h=0$ is included (then $X(C)=\emptyset$ in Lemma~\ref{lem:count}). The proof uses only
+two-word gluings.
+
+\paragraph{Summary.} Theorem~J turns a gluing property of pairs of words into entropy minimality. Together with the
+junction lemma and Theorem~U this proves the main theorems.
+
+%======================================================================
+\section{The main theorems}\label{sec:main}
+This section assembles the results and records the case $g\le2$.
+
+\begin{keyresult}
+\begin{thmOne}
+Let $X$ be a subshift with almost specification for a mistake function $g$ with $g(n)\le3$ for every $n$ (in
+particular $g\equiv2$ or $g\equiv3$). Then
+\begin{enumerate}[label=(\alph*),nosep]
+\item the measure centre $\Xh$ is entropy minimal;
+\item $X$ has exactly one measure of maximal entropy, and its support is $\Xh$.
+\end{enumerate}
+\end{thmOne}
+\end{keyresult}
+
+\begin{proof}
+By Proposition~\ref{prop:centre}, $\Xh$ is irreducible and has almost specification with the same $g$. By
+Corollary~\ref{cor:junction3}, $\Xh$ has $\J(3,1)$ or $\J(1,3)$. By Theorem~J, $\Xh$ is entropy minimal, which is (a).
+Theorem~U(b) then gives (b).
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} Three mistakes per word still force a unique measure of maximal entropy; Pavlov's example shows
+that four do not. This answers Climenhaga--Pavlov Question~1.3: yes for $g\equiv2$ and for $g\equiv3$.
+\end{inwords}
+
+\begin{keyresult}
+\begin{thmTwo}
+Let $X$ be an irreducible subshift with $\J(1,m)$ or $\J(m,1)$ for some $m\ge0$. Then $X$ is entropy minimal, and it has
+exactly one measure of maximal entropy, whose support is $X$.
+\end{thmTwo}
+\end{keyresult}
+
+\begin{proof}
+Theorem~J gives entropy minimality. Since $\J(1,m)$ and $\J(m,1)$ both imply $\J(m',m')$ with $m'=\max(m,1)$,
+Theorem~U(a) applies with $m'$.
+\end{proof}
+
+\begin{inwords}
+\textbf{In words.} For an irreducible subshift, if any two allowed words can be glued with at most one change in one
+word, always on the same side, and at most $m$ changes in the other, then the measure of maximal entropy is unique and
+has full support. No almost specification hypothesis is needed.
+\end{inwords}
+
+One-sided almost specification with a mistake function bounded by $m$ gives $\J(m,0)$ or $\J(0,m)$, so for
+irreducible subshifts Theorem~2 recovers uniqueness in that setting; compare \cite{CP}, Theorem~1.1.
+
+\subsection{The case $g\le2$}
+\begin{keyresult}
+\begin{thmE}
+If $X$ has almost specification with a mistake function $g\le2$, then $\Xh$ is entropy minimal. Consequently every
+ergodic MME of $X$ has support $\Xh$, and no two MMEs of $X$ have disjoint supports.
+\end{thmE}
+\begin{corU2}
+Almost specification with mistake function $g\equiv2$ implies intrinsic ergodicity.
+\end{corU2}
+\end{keyresult}
+Both are special cases of Theorem~1. (If $\mu$ is an MME, its support is a subshift of $\Xh$ of entropy at least $h$,
+hence equal to $\Xh$.)
+
+\paragraph{Two published questions, stated precisely.} Theorem~1 settles, for every mistake function with
+$g(n)\le3$ for all $n$, the question that Pavlov left open after his Theorem~1.4 (two MMEs with disjoint supports);
+mistake functions with values between $1$ and $4$ that reach $4$, other than $g\equiv4$, are not covered. Pavlov's
+numbered Question~1.5 in \cite{P} asks whether some function $G$ exists such that almost specification with $g\le G$
+forces intrinsic ergodicity; \cite{CP}, Corollary~1.2, answered it with $G\equiv1$. Theorem~1 shows that $G\equiv3$ works,
+and Pavlov's example shows that $G\equiv4$ does not.
+
+\paragraph{Summary.} All main statements are proved. The last mathematical section explains why the method stops at
+$g=4$.
+
+%======================================================================
+\section{Sharpness: Pavlov's example with $g\equiv4$}\label{sec:sharp}
+Pavlov \cite{P} constructed a subshift $X_{\mathrm P}$ with almost specification for $g\equiv4$ that has two measures of
+maximal entropy with disjoint supports. This section explains where each step above fails for it.
+
+\paragraph{The junction property fails, for every $m$.} The measure centre of $X_{\mathrm P}$ is irreducible
+(Proposition~\ref{prop:centre}) and has more than one MME, so by Theorem~2 it has neither $\J(1,m)$ nor $\J(m,1)$, for any
+$m$. The junction lemma with $m=4$ needs $a+b\ge3$, so it cannot produce a one-change gluing; for instance it gives
+``$\J(4,1)$ or $\J(2,4)$''.
+
+\paragraph{A direct count.} The failure can also be seen by counting, in $X_{\mathrm P}$ itself. We use the following features of Pavlov's
+construction. Its alphabet is $\{-N,\dots,-1\}\cup\{1,\dots,N\}$, and a \emph{run} is a maximal block of letters of one
+sign.
+\begin{enumerate}[label=(P\arabic*),nosep]
+\item A run of positive letters of length $n$ that is bounded on both sides by negative letters must belong to a code
+$\mathcal P_n$; similarly for negative runs.
+\item For $n$ larger than a constant $\ell$, $|\mathcal P_n|\le16N^n/n^2$; always $|\mathcal P_n|\le N^n$.
+\item The words used below are allowed: $(-1)^{m+1}$, and $p\,(-1)\,q\,(-1)$ for every positive word $p$, where $q$ is
+a suitable fixed positive codeword. (In $X_{\mathrm P}$ the second word is allowed because a positive run at the left end of a word is unrestricted; it also lies in the language of the measure centre, since every positive word is the end of some codeword: the codes of \cite{P} constrain only an initial segment of each half of a codeword.)
+\end{enumerate}
+Fix $m\ge1$, let $u=(-1)^{m+1}$, and for a positive word $p$ of length $n$ let $v=p\,(-1)\,q\,(-1)$. Suppose $u'v'$ is allowed with $u'\in B_m(u)$ and $v'\in B_1(v)$. Since $u$
+has $m+1$ letters and $u'$ at most $m$ changes, $u'$ still contains a negative letter; let $x$ be the positive end of
+$u'$, of length $j\le m$. Consider where the (at most one) change in $v$ is.
+\begin{enumerate}[label=(\alph*),nosep]
+\item Nowhere, in $q$, in the last $-1$, or at the first $-1$ turning it into another negative letter: the run $xp$ is
+bounded, so $xp\in\mathcal P_{n+j}$.
+\item In $p$, to a positive letter: $xp'\in\mathcal P_{n+j}$ for some $p'\in B_1(p)$.
+\item In $p$ at position $r$, to a negative letter: the runs $xp_1\cdots p_{r-1}$ and $p_{r+1}\cdots p_n$ are bounded, so
+both are codewords (when nonempty), and one of them has length at least $(n-1)/2$.
+\item At the first $-1$, turning it into a positive letter $y$: the run $x\,p\,y\,q$ is bounded by the last $-1$, so it
+is a codeword of length $n+j+1+|q|$.
+\end{enumerate}
+These cases cover every position of the change.
+By (P2), the number of positive words $p$ of length $n$ for which one of (a)--(d) is possible is at most a constant
+(depending on $m$, $N$, $q$) times $N^n/n$: cases (a) and (d) give $O(N^n/n^2)$, case (b) gives $O(nN\cdot N^n/n^2)$, and
+case (c) gives at most $n$ positions times $O(N^n/n^2)$. This is less than $N^n$ for large $n$, so some $p$ admits no
+gluing: $\J(m,1)$ fails in $X_{\mathrm P}$. The mirror pair (a word $(-1)\,q\,(-1)\,p$ on the left with at most one change,
+$m+1$ negative letters on the right) shows in the same way that $\J(1,m)$ fails.
+
+\paragraph{Why two changes are not enough.} Pavlov's proof of almost specification for $X_{\mathrm P}$ indicates that two
+allowed words can be glued by changing at most two letters in the last run of the left word and at most two in the first
+run of the right word (his codes are designed so that a run can be completed to a codeword by two changes), which
+would give $\J(2,2)$. We have not checked this in detail, nor whether it holds on the measure centre; if it does there,
+a version of Theorem~J with $\J(2,2)$ in place of $\J(1,m)$ is false. In the proof
+of Section~\ref{sec:J}, two uncontrolled changes per block would replace the factor $|A|\,|y|$ in Lemma~\ref{lem:fibre} by
+one of order $|y|^2$, and the counting lemma would have to give $\sum_na_n/n^2=\infty$. Nothing forces this: weights of
+size comparable to those of codes with about $N^n/n^2$ words, as in (P2), make such a sum converge.
+
+\paragraph{Summary.} The threshold for constant mistake functions lies between $3$ and $4$, and the reason is
+visible: with budget $3$ a one-change junction exists by pigeonhole, and one free change costs $1/n$ against a divergent
+harmonic sum; with budget $4$ two free changes remain, and $\sum1/n^2$ converges.
+
+%======================================================================
+\section{How this was checked}\label{sec:checked}
+\paragraph{Lean.} Theorem~E with its full-support consequence, the uniqueness part of Theorem~U(b), and Corollary~U2 are
+formalized in Lean~4 at \url{https://github.com/yjessliu/almost-specification-unique-mme-lean}, with six published results
+as explicit cited hypotheses and only the standard axioms. In this note Theorem~E is a special case of Theorem~1; the
+formalization proves it separately, without the results for $g=3$. Theorem~U(a), the junction lemma, Theorem~J and
+Theorems~1 and~2 are not formalized.
+
+\paragraph{Refereeing.} Theorem~U(b), Theorem~E (by a different proof, using sampling at return times, not reproduced here) and
+Corollary~U2 were checked by two AI referees (Claude models), each of whom first wrote their own proof. The junction lemma,
+Theorem~J and Theorems~1 and~2 were checked in the same way by two further AI referees, who also checked that the proof of
+Theorem~U applies in the irreducible setting of Theorem~U(a); Theorem~U was first refereed in the setting of Theorem~U(b). Climenhaga's Theorem~C was re-derived step by step by one AI
+referee; it is used at that level. The text of Section~\ref{sec:J} combines steps from two of the checked proofs (the
+counting in Lemma~\ref{lem:count} and the fibre bound in Lemma~\ref{lem:fibre}); the combined text was rechecked line by line by a further AI referee. The direct count of
+Section~\ref{sec:sharp} relies on features (P1)--(P3) of Pavlov's construction.
+
+\paragraph{Novelty.} We found no earlier answer to Question~1.3 of \cite{CP} in aiXiv, Hexagon, Zenodo, GitHub or arXiv,
+including recent papers of the authors and papers citing \cite{P}, \cite{CP} and \cite{C}.
+
+\begin{thebibliography}{9}
+\bibitem{C} V.~Climenhaga, Maximizing entropy for power-free languages, arXiv:2507.18779 (2025).
+\bibitem{CP} V.~Climenhaga, R.~Pavlov, One-sided almost specification and intrinsic ergodicity, arXiv:1605.05354 (2016);
+v2.
+\bibitem{CT} V.~Climenhaga, D.~J.~Thompson, Beyond Bowen's specification property, arXiv:2009.09256 (2020).
+\bibitem{KOR} D.~Kwietniak, P.~Oprocha, M.~Rams, On entropy of dynamical systems with almost specification,
+arXiv:1411.1989 (2014).
+\bibitem{PYY} M.~J.~Pacifico, F.~Yang, J.~Yang, Existence and uniqueness of equilibrium states for systems with
+specification at a fixed scale, arXiv:2201.06568 (2022).
+\bibitem{P} R.~Pavlov, On intrinsic ergodicity and weakenings of the specification property, arXiv:1411.2077 (2014).
+\bibitem{WZ} X.~Wu, X.~Zhang, Generating forbidden words and measures of maximal entropy for subshifts, arXiv:2611.03758
+(2026).
+\end{thebibliography}
+\end{document}
