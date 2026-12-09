@@ -1,11 +1,22 @@
-# Almost specification with two mistakes per word: entropy minimality and a unique measure of maximal entropy (Lean 4)
+# Almost specification with up to three mistakes per word: entropy minimality and a unique measure of maximal entropy (Lean 4)
 
 This repository contains a Lean 4 + Mathlib proof of three results about subshifts with
 *almost specification*. The new combinatorial arguments are formalised in full. A small number of
 published results from symbolic dynamics and ergodic theory are used as explicit, cited
 hypotheses (see below). No `sorry`, no `native_decide`, no added axioms.
 
-**Note (December 2026).** The folder [`note/`](note/) contains a mathematical note, [almost-specification-unique-mme.pdf](note/almost-specification-unique-mme.pdf), which proves more than is formalised here: almost specification with mistake function g ≤ 3 already forces a unique measure of maximal entropy, answering Climenhaga–Pavlov Question 1.3 for g ≤ 3 (Pavlov's g = 4 example shows the threshold is exact for constant mistake functions). The g ≤ 3 results are proved in the note and checked by AI referees; they are not yet formalised in this repository.
+**Note (December 2026).** The folder [`note/`](note/) contains a mathematical note, [almost-specification-unique-mme.pdf](note/almost-specification-unique-mme.pdf), with the informal proofs of all results formalised here (g ≤ 2 and g ≤ 3), checked by AI referees.
+
+> **Update (December 2026): g ≤ 3.** The repository now also proves the case of **three**
+> mistakes per word: almost specification with g(n) ≤ 3 implies that the measure centre is
+> entropy minimal and that there is exactly one measure of maximal entropy. From the cited
+> results listed below, this answers Climenhaga–Pavlov's Question 1.3 (YES for g ≤ 3). The new step is a criterion for entropy
+> minimality from a *junction property* (any two words glue after one change on one side and
+> boundedly many on the other). The new statements are in
+> [`AlmostSpecG2/StatementG3.lean`](AlmostSpecG2/StatementG3.lean) and are described in the
+> section [The extension to g ≤ 3](#the-extension-to-g--3) below. The statements and proofs of
+> the g ≤ 2 results are unchanged; the g ≤ 2 sections below
+> are kept as they were.
 
 ## The results in plain words
 
@@ -25,7 +36,7 @@ is **entropy minimal** if every nonempty proper subshift has strictly smaller en
 
 Context: Climenhaga and Pavlov (arXiv 1605.05354, Question 1.3) asked whether almost
 specification with g ≡ 2 or g ≡ 3 guarantees intrinsic ergodicity. Corollary U2 gives "yes" for
-g ≡ 2, from the cited results listed below. The case g ≡ 3 is not addressed.
+g ≡ 2, from the cited results listed below. The case g ≤ 3 is treated in the section [The extension to g ≤ 3](#the-extension-to-g--3).
 
 ## The statement
 
@@ -140,7 +151,7 @@ Not covered:
   with the published text (the three Climenhaga–Pavlov statements and Climenhaga's theorem). The
   Quas–Trow proposition and the variational principle are stated as Climenhaga–Pavlov quote and
   use them (proof of their Theorem 3.8 and §2.2).
-- The case g ≡ 3 (or larger) is not addressed.
+- The case g ≤ 3 is treated in [The extension to g ≤ 3](#the-extension-to-g--3); g ≥ 4 is not addressed (Pavlov's g = 4 example shows the answer can then be no).
 
 What a reader takes on trust, besides the six cited results. These are standard facts (finite
 alphabet and compactness), explained in comments but not formalised:
@@ -248,8 +259,7 @@ length built from U', V'. `Climenhaga_general` gives the unique MME.
 
 ## Notes on the proof
 
-The Lean proof follows an informal argument for the same results that has been refereed but is
-not published. It differs from that argument in the following ways.
+The Lean proof follows an informal argument for the same results that has been refereed; it is written up in the note in [`note/`](note/), which is not published in a journal. It differs from that argument in the following ways.
 
 - **Theorem E is proved by direct counting**, not by the Kac/Abramov return-block entropy
   identity (Downarowicz et al., arXiv 2007.14496). So that identity is not a hypothesis; instead
@@ -264,11 +274,206 @@ not published. It differs from that argument in the following ways.
   specification with constant m.
 - Entropy is used only through word counts; entropy minimality is stated for languages.
 
+## The extension to g ≤ 3
+
+### The results in plain words
+
+For a language L and numbers a, b, the **junction property J(a,b)** says: any two words c, x of
+L can be concatenated into a word of L after changing at most a letters of the left word c and
+at most b letters of the right word x. J(m,0) is Climenhaga–Pavlov's *left* almost specification
+with constant mistake function m, and almost specification with g ≤ m gives J(m,m).
+
+- **Junction lemma.** If X is irreducible and has almost specification with g(n) ≤ m, then
+  J(m,b) or J(a,m) holds whenever a + b ≥ m − 1. With m = 3 and a = b = 1: **J(3,1) or J(1,3)**.
+- **Theorem J.** If X is irreducible and has J(1,m) or J(m,1) for some m, then X is entropy
+  minimal.
+- **Theorem 1 (g ≤ 3).** If X has almost specification with g(n) ≤ 3 (in particular g ≡ 3),
+  then X^ is entropy minimal, X has exactly one measure of maximal entropy, and every measure of
+  maximal entropy gives positive mass to every cylinder of X^.
+- **Theorem 2.** If X is nonempty, irreducible and has J(1,m) or J(m,1) for some m, then X is
+  entropy minimal and has exactly one measure of maximal entropy, which gives positive mass to
+  every cylinder of X.
+
+From the cited results listed below, Theorem 1 answers Climenhaga–Pavlov's Question 1.3
+(arXiv 1605.05354: "Does almost specification with mistake function g ≡ 2 or g ≡ 3 guarantee
+intrinsic ergodicity?") with YES for g ≤ 3; Corollary U2 above was the case g ≤ 2. Pavlov (arXiv 1411.2077) gives a subshift with
+almost specification and g ≡ 4 that has more than one measure of maximal entropy; that example is
+not formalised here.
+
+Why three works: at budget 3 a chain of three words forces one of the two junction properties by
+pigeonhole (2 + 2 > 3). In the proof of Theorem J each glued block then carries exactly one
+uncontrolled change, which costs a factor of order 1/n for a block of length n, and this is paid
+for by the divergence of the harmonic sum Σ 1/n.
+
+### The statement
+
+The new statements are in [`AlmostSpecG2/StatementG3.lean`](AlmostSpecG2/StatementG3.lean),
+which imports only `Statement.lean` (all other definitions and the cited hypotheses are reused
+unchanged):
+
+```lean
+def Junction (a b : ℕ) (L : Set (List α)) : Prop :=
+  ∀ c ∈ L, ∀ x ∈ L, ∃ c' x' : List α, c'.length = c.length ∧ x'.length = x.length ∧
+    ham c c' ≤ a ∧ ham x x' ≤ b ∧ c' ++ x' ∈ L
+
+def JunctionLemma : Prop :=
+  ∀ L : Set (List α), IsLang L → Irreducible L →
+  ∀ (g : ℕ → ℕ) (m a b : ℕ), (∀ n, g n ≤ m) → AlmostSpec g L → m ≤ a + b + 1 →
+    Junction m b L ∨ Junction a m L
+
+def JunctionLemma3 : Prop :=
+  ∀ L : Set (List α), IsLang L → Irreducible L →
+  ∀ g : ℕ → ℕ, (∀ n, g n ≤ 3) → AlmostSpec g L →
+    Junction 3 1 L ∨ Junction 1 3 L
+
+def TheoremJ : Prop :=
+  QuasTrow_EntMinSub α → CP_entbigger α →
+  ∀ L : Set (List α), IsLang L → Irreducible L →
+  ∀ m : ℕ, (Junction 1 m L ∨ Junction m 1 L) → EntropyMinimal L
+
+def Theorem1_entMin : Prop :=
+  CP_MeasureCentreAS α → QuasTrow_EntMinSub α → CP_entbigger α →
+  ∀ L : Set (List α), IsLang L → ∀ g : ℕ → ℕ, (∀ n, g n ≤ 3) → AlmostSpec g L →
+    EntropyMinimal (MC L)
+
+def Theorem1 : Prop :=
+  CP_MeasureCentreAS α → QuasTrow_EntMinSub α → CP_entbigger α →
+  VariationalPrinciple α → Climenhaga_general α →
+  ∀ L : Set (List α), IsLang L → ∀ g : ℕ → ℕ, (∀ n, g n ≤ 3) → AlmostSpec g L →
+    EntropyMinimal (MC L) ∧ UniqueMME L ∧
+      ∀ μ : Measure (ℤ → α), IsMME L μ → ∀ w ∈ MC L, μ (cyl w) ≠ 0
+
+def Theorem2 : Prop :=
+  QuasTrow_EntMinSub α → CP_entbigger α → VariationalPrinciple α → Climenhaga_general α →
+  ∀ L : Set (List α), IsLang L → [] ∈ L → Irreducible L →
+  ∀ m : ℕ, (Junction 1 m L ∨ Junction m 1 L) →
+    EntropyMinimal L ∧ UniqueMME L ∧
+      ∀ μ : Measure (ℤ → α), IsMME L μ → ∀ w ∈ L, μ (cyl w) ≠ 0
+```
+
+The condition `m ≤ a + b + 1` is a + b ≥ m − 1 written without subtraction. The proofs are
+`junctionLemma_proof`, `junctionLemma3_proof`, `theoremJ_proof`, `theorem1_entMin_proof`,
+`theorem1_proof` and `theorem2_proof` in [`AlmostSpecG2/MainG3.lean`](AlmostSpecG2/MainG3.lean);
+[`Axioms.lean`](Axioms.lean) checks each against its `Prop` by type. `lake env lean Axioms.lean`
+now also prints
+
+    'AlmostSpecG2.junctionLemma_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'AlmostSpecG2.junctionLemma3_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'AlmostSpecG2.theoremJ_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'AlmostSpecG2.theorem1_entMin_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'AlmostSpecG2.theorem1_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'AlmostSpecG2.theorem2_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+(and the same three axioms for the two new sanity checks).
+
+### The hypotheses in plain words
+
+No new cited result is needed. The junction lemma uses none. The others use the following
+results from the table above (each a `def … : Prop` in `Statement.lean`):
+
+| Claim | Cited hypotheses used |
+|---|---|
+| Junction lemma | none |
+| Theorem J | `QuasTrow_EntMinSub`, `CP_entbigger` |
+| Theorem 1, entropy minimality of X^ (`Theorem1_entMin`) | `CP_MeasureCentreAS`, `QuasTrow_EntMinSub`, `CP_entbigger` |
+| Theorem 1 (all three conclusions) | `CP_MeasureCentreAS`, `QuasTrow_EntMinSub`, `CP_entbigger`, `VariationalPrinciple`, `Climenhaga_general` |
+| Theorem 2 | `QuasTrow_EntMinSub`, `CP_entbigger`, `VariationalPrinciple`, `Climenhaga_general` |
+
+In particular Climenhaga–Pavlov's Theorem 3.8 (`CP_LASentmin`) is not used: given
+`QuasTrow_EntMinSub` and `CP_entbigger`, Theorem J contains its case J(m,0) for irreducible
+shifts (J(m,0) implies J(m,1)).
+
+### What is not covered
+
+- The cited results are assumed, not proved (as for the g ≤ 2 results).
+- Theorem 2 is stated for irreducible subshifts only. For a subshift that is not irreducible, a
+  junction property of X does not obviously pass to the measure centre (no such reduction is
+  proved for two-word properties), so nothing is claimed there.
+- For left/right almost specification, Theorem 2 gives only the uniqueness part of
+  Climenhaga–Pavlov's Theorem 1.1 (for irreducible shifts), not their Bernoulli and central-limit
+  conclusions.
+- Mistake functions with g ≥ 4 are not addressed. Pavlov's g ≡ 4 example and the statement that
+  it fails J(1,m) and J(m,1) for every m are not formalised.
+- `Sanity.lean` now also checks that the full shift satisfies all hypotheses of Theorem 2, and
+  that the language of the two constant sequences fails J(1,m) and J(m,1) for every m. There is
+  no example of a shift where J(1,m) holds but needs changes, and none where almost specification
+  needs three changes. The must-fail example is not irreducible, so the sanity checks do not test
+  the combination "irreducible + J(1,m)" selectively (the golden mean shift would be such a test).
+
+### The proof in outline
+
+**Junction lemma.** Suppose J(m,b) fails at (u, v) and J(a,m) fails at (u₂, v₂). Join v to u₂
+by irreducibility and apply almost specification to the three words u, v t u₂, v₂. Since the
+glued u is within m changes, the copy of v must have at least b + 1 changes; likewise the copy of
+u₂ needs at least a + 1. So the middle word has at least a + b + 2 > m changes, a contradiction.
+
+**Theorem J.** By reversing all words (which swaps J(1,m) and J(m,1) and preserves entropy,
+irreducibility and entropy minimality) it suffices to treat J(1,m). Suppose a nonempty proper
+subshift has full entropy; by `QuasTrow_EntMinSub` take such a Y that is entropy minimal, and a
+word o of X not in Y.
+- *Lemma L (localisation).* Take a pair (a*, b*), a* ∈ L(X), b* ∈ L(Y), for which the least
+  total number of changes needed to glue them (≤ 1 in a*, ≤ m in b*) is globally maximal; extend
+  b* by one letter inside Y so that it is nonempty. Then w a* and b* z (with b* z ∈ L(Y)) glue
+  with changes only inside a* b*.
+- *Lemma S (markers).* The same argument over all pairs of L(X) with two-word gluing
+  J(m+1, m+1) gives markers U, V, U′, V′ (U, U′ nonempty) with pU, Vq ∈ L ⟹ pU′V′q ∈ L. So the
+  words s with V s U ∈ L concatenate with the fixed word U′V′ between them, with no changes.
+- *Lemma B (blocks).* Fix P with two copies of V and P a* ∈ L, and Q = ω R where ω has m + 3
+  copies of o and R has m + 1 copies of U. For b* z ∈ L(Y), Lemma L glues P a* to b* z; one use
+  of J(1,m) glues the result to Q with one change on the left and at most m on the right. A copy
+  of V, a copy of U and three copies of o survive, giving a block κ z̃ δ with V κ z̃ δ U ∈ L,
+  where z̃ differs from z in at most one place and δ contains three copies of o.
+- *Counting.* As for Theorem E: blocks from 3-separated sets of words z (Pavlov's lemma) are
+  concatenated; the copies of o in δ locate the block ends, and the single free change cannot
+  turn one 3-separated word into another, so the glued word determines the blocks. The lengths
+  of κ and δ take finitely many values; a pigeonhole over these types and the divergence of
+  Σ G_n e^{−nh}/n (from `CP_entbigger` and entropy minimality of Y) give a finite family of
+  blocks of weight at least 2, contradicting #L_n = e^{nh + o(n)}.
+
+**Theorem 1.** X^ has almost specification with g ≤ 3 (`CP_MeasureCentreAS`) and is irreducible
+(as for Theorem E), so it has J(3,1) or J(1,3) by the junction lemma, and is entropy minimal by
+Theorem J. Theorem U (with m = 3) gives the unique measure of maximal entropy; full support on X^
+follows from entropy minimality as for Theorem E.
+
+**Theorem 2.** Theorem J, then the argument of Theorem U run directly on X with two-word gluing
+J(m+1, m+1) in place of almost specification (Theorem U uses almost specification only for
+gluing two words), then full support as above.
+
+| File | Content |
+|---|---|
+| `StatementG3.lean` | the junction property and the six new claims (frozen) |
+| `Junction.lean` | the junction lemma |
+| `Localise.lean` | relative maximal pair (Lemma L), markers from two-word gluing (Lemma S), unique MME from J(M,M) |
+| `Blocks.lean` | blocks with one free change (Lemma B); the glued word of a list of blocks |
+| `EntMinJ.lean` | counting: entropy minimality under J(1,m) |
+| `Reverse.lean` | reversed languages; Theorem J for J(m,1) |
+| `MainG3.lean` | proofs of the new claims |
+
+### Deviations from the informal argument
+
+The Lean proof follows an informal argument for the same results that has been refereed twice; it is written up in the note in [`note/`](note/), which is not published in a journal. It differs in the following ways.
+
+- The full-entropy entropy-minimal subshift Y is obtained from the cited Quas–Trow proposition
+  (as for Theorem E), not by a Zorn's-lemma argument.
+- The maximal pair of Lemma L is extended by one letter inside Y, so b* is nonempty (this is one
+  of the referees' fixes). The markers of Lemma S are nonempty by construction, as for Theorem U.
+- Lemma S is applied with two-word gluing J(m+1, m+1); this covers J(1,0) (m = 0) without a
+  separate case.
+- The counting reuses the injectivity argument of Theorem E: each block is read as a gap word
+  (δ of the previous block, U′V′, κ, including the repaired b*) followed by the copy z̃ of z, with
+  three copies of o in the gap (hence m + 3 copies in ω instead of m + 2). The first gap uses δ
+  of a fixed block. The types (|κ|, |δ|) are fixed by a pigeonhole on a finite partial sum,
+  rather than by choosing one type whose series diverges.
+- The mirror case is proved by reversing the language, not by repeating the proof.
+- Theorem 2's uniqueness reruns Theorem U's construction from two-word gluing (new file
+  `Localise.lean`); the g ≤ 2 files are not changed.
+
 ## Use of generative AI
 
 Proved by Claude agents (in a human-designed research program). The mathematical arguments were
 developed and checked by AI agents (Anthropic Claude models), and this Lean formalisation was
-written by a Claude agent in December 2026. Trust in the theorems, relative to the cited
+written by a Claude agent in December 2026. The g ≤ 3 extension was formalised in the same way,
+in a second pass. Trust in the theorems, relative to the cited
 hypotheses, rests on the Lean check above, which anyone can rerun.
 
 ## Author

@@ -11,3 +11,10 @@ import AlmostSpecG2.EntMinCore
 import AlmostSpecG2.MeasureCentre
 import AlmostSpecG2.Main
 import AlmostSpecG2.Sanity
+import AlmostSpecG2.StatementG3
+import AlmostSpecG2.Junction
+import AlmostSpecG2.Localise
+import AlmostSpecG2.Blocks
+import AlmostSpecG2.EntMinJ
+import AlmostSpecG2.Reverse
+import AlmostSpecG2.MainG3

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this, please cite it as below."
-title: "Almost specification with two mistakes per word: entropy minimality and a unique measure of maximal entropy (Lean 4)"
+title: "Almost specification with up to three mistakes per word: entropy minimality and a unique measure of maximal entropy (Lean 4)"
 authors:
   - name: "Claude (Anthropic)"
   - family-names: Liu

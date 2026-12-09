@@ -1,4 +1,5 @@
 import AlmostSpecG2.Main
+import AlmostSpecG2.MainG3
 
 /-! # Sanity checks: the definitions are neither empty nor trivially satisfied
 
@@ -186,5 +187,57 @@ theorem Lzero_entropyMinimal : EntropyMinimal Lzero := by
       simpa [List.replicate_succ'] using ha
   have : w = List.replicate w.length false := List.eq_replicate_iff.mpr ⟨rfl, hw⟩
   rw [this]; exact hall _
+
+/-! ### The junction property (added for the `g ≤ 3` extension)
+
+* The full shift has `J(0,0)`, hence `J(1,m)` and `J(m,1)` for every `m`; together with the
+  checks above, all hypotheses of Theorem 2 hold for it.
+* The two constant sequences do **not** have `J(1,m)` (nor `J(m,1)`) for any `m`.
+-/
+
+lemma full_junction (a b : ℕ) : Junction a b (Set.univ : Set (List Bool)) :=
+  fun c _ x _ => ⟨c, x, rfl, rfl, by simp, by simp, trivial⟩
+
+example (m : ℕ) : IsLang (Set.univ : Set (List Bool)) ∧ ([] : List Bool) ∈ Set.univ ∧
+    Irreducible (Set.univ : Set (List Bool)) ∧ Junction 1 m (Set.univ : Set (List Bool)) :=
+  ⟨full_isLang, trivial, full_irreducible, full_junction 1 m⟩
+
+lemma ham_replicate (n : ℕ) (a b : Bool) :
+    ham (List.replicate n a) (List.replicate n b) = if a = b then 0 else n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.replicate_succ, List.replicate_succ, ham_cons, ih]
+    split_ifs <;> omega
+
+/-- The two constant sequences do not have the junction property `J(1,m)`, for any `m`. -/
+theorem Lconst_not_junction (m : ℕ) : ¬ Junction 1 m Lconst := by
+  intro hJ
+  obtain ⟨c', x', hc'l, hx'l, hc'h, hx'h, hmem⟩ := hJ (List.replicate 2 false) ⟨false, by simp⟩
+    (List.replicate (m + 1) true) ⟨true, by simp⟩
+  obtain ⟨c, hc⟩ := mem_Lconst_iff.mp (Lconst_isLang.factorial.left hmem)
+  obtain ⟨d, hd⟩ := mem_Lconst_iff.mp (Lconst_isLang.factorial.right hmem)
+  simp only [List.length_replicate] at hc'l hx'l
+  rw [hc'l] at hc; rw [hx'l] at hd
+  subst hc; subst hd
+  obtain ⟨e, he⟩ := hmem
+  have h1 : c = e := he c (by simp)
+  have h2 : d = e := he d (by simp)
+  rw [ham_replicate] at hc'h hx'h
+  cases c <;> cases d
+  · simp at hx'h
+  · exact absurd (h1.trans h2.symm) (by decide)
+  · exact absurd (h1.trans h2.symm) (by decide)
+  · simp at hc'h
+
+/-- The mirror statement: no `J(m,1)` either. -/
+theorem Lconst_not_junction' (m : ℕ) : ¬ Junction m 1 Lconst := by
+  intro hJ
+  have h := revL_junction hJ
+  have e : revL Lconst = Lconst := by
+    ext w
+    simp only [mem_revL, Lconst, Set.mem_ofPred_eq, List.mem_reverse]
+  rw [e] at h
+  exact Lconst_not_junction m h
 
 end AlmostSpecG2.Sanity
